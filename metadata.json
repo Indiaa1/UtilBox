@@ -1,0 +1,6 @@
+{
+  "name": "UtilBox — Free Browser Tools & Calculators",
+  "description": "Fast, private, 100% client-side text tools, creator utilities, and everyday decision calculators running directly in your browser.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
