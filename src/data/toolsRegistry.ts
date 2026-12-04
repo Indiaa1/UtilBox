@@ -2724,28 +2724,26 @@ function escapeXml(unsafe: string): string {
 }
 
 export function generateSitemapXml(): string {
-  const lastmod = '2026-12-05';
-  const routes = getAllValidRoutes();
-  const categoryRoutes = new Set(CATEGORIES.map((c) => `/${c.slug}`));
-  const legalRoutes = new Set(['/about', '/privacy-policy', '/terms-of-use', '/contact']);
+  const lastmod = '2025-03-01';
+  const minimalRoutes = [
+    '/',
+    '/loan-emi-prepayment-calculator',
+    '/gst-calculator',
+    '/merge-pdf',
+    '/word-character-counter',
+    '/json-formatter-validator',
+  ];
   const seenLocs = new Set<string>();
   const urlEntries: string[] = [];
 
-  for (const route of routes) {
+  for (const route of minimalRoutes) {
     const cleanRoute = route === '/' ? '/' : `/${route.replace(/^\/+|\/+$/g, '')}`;
     const rawLoc = cleanRoute === '/' ? `${CANONICAL_BASE}/` : `${CANONICAL_BASE}${cleanRoute}`;
     if (seenLocs.has(rawLoc)) continue;
     seenLocs.add(rawLoc);
 
     const loc = escapeXml(rawLoc);
-    const priority =
-      cleanRoute === '/'
-        ? '1.0'
-        : categoryRoutes.has(cleanRoute)
-        ? '0.9'
-        : legalRoutes.has(cleanRoute)
-        ? '0.5'
-        : '0.8';
+    const priority = cleanRoute === '/' ? '1.0' : '0.8';
 
     urlEntries.push(
       `  <url>\n    <loc>${loc}</loc>\n    <lastmod>${lastmod}</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>${priority}</priority>\n  </url>`
