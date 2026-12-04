@@ -104,16 +104,22 @@ async function startServer() {
 
     app.get('*', (req, res) => {
       const slug = req.path === '/' ? '' : req.path.replace(/^\/+/, '');
-      const prerenderedFile =
+      const flatHtmlFile =
         req.path === '/'
           ? path.join(distDir, 'index.html')
-          : path.join(distDir, slug, 'index.html');
+          : path.join(distDir, `${slug}.html`);
+      const dirHtmlFile = path.join(distDir, slug, 'index.html');
+      const targetHtml = fs.existsSync(flatHtmlFile)
+        ? flatHtmlFile
+        : fs.existsSync(dirHtmlFile)
+        ? dirHtmlFile
+        : null;
 
-      if (fs.existsSync(prerenderedFile)) {
+      if (targetHtml) {
         return res
           .status(200)
           .set({ 'Content-Type': 'text/html; charset=utf-8' })
-          .send(fs.readFileSync(prerenderedFile, 'utf-8'));
+          .send(fs.readFileSync(targetHtml, 'utf-8'));
       }
 
       const notFoundFile = path.join(distDir, '404.html');

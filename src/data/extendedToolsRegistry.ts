@@ -187,7 +187,178 @@ interface CompactToolSeed {
   component: React.ComponentType;
 }
 
+function buildToolSpecificContent(seed: CompactToolSeed): {
+  howToUse: string[];
+  faqs: { question: string; answer: string }[];
+} {
+  const kw0 = seed.keywords[0] || seed.name.toLowerCase();
+  const kw1 = seed.keywords[1] || seed.h1.toLowerCase();
+  const kw2 = seed.keywords[2] || kw0;
+
+  if (seed.slug.includes('pdf')) {
+    return {
+      howToUse: [
+        `Select a local PDF or image file in ${seed.name}, or click "Load Sample" to generate a multi-page test document (${seed.sampleInput}).`,
+        `Configure the page range, rotation angle, or numbering layout required for ${kw0}.`,
+        `Preview the updated page count and structure directly in the workspace.`,
+        `Export the processed PDF (${seed.sampleOutput}) straight to your device using browser-side pdf-lib streams.`,
+      ],
+      faqs: [
+        {
+          question: `How does ${seed.name} process PDF byte streams without uploading my document?`,
+          answer: `${seed.name} parses the raw ArrayBuffer of your PDF using client-side pdf-lib object trees. Page dictionaries, media boxes, and cross-reference tables are rewritten in browser RAM so confidential contracts and statements never touch an external server.`,
+        },
+        {
+          question: `What input syntax or settings work best when using ${kw1}?`,
+          answer: `For example, given "${seed.sampleInput}", the tool produces "${seed.sampleOutput}". You can combine comma-separated page indices or ranges and verify the resulting page count before downloading.`,
+        },
+        {
+          question: `Does ${kw2} preserve vector text sharpness and embedded fonts?`,
+          answer: `Yes. Unlike rasterizers that flatten pages into blurry bitmaps, ${seed.name} copies and transforms native PDF page objects, preserving selectable text, vector paths, and original print resolution.`,
+        },
+      ],
+    };
+  }
+
+  if (seed.slug.includes('svg')) {
+    return {
+      howToUse: [
+        `Paste raw "<svg>" markup or upload an ".svg" vector file into ${seed.name}, or load the built-in vector sample (${seed.sampleInput}).`,
+        `Adjust vector parameters, target dimensions, fill/stroke attributes, or JSX prop bindings for ${kw0}.`,
+        `Inspect the live vector preview and byte-size or coordinate readout in real time.`,
+        `Copy or download the resulting output (${seed.sampleOutput}) with one click.`,
+      ],
+      faqs: [
+        {
+          question: `How does ${seed.name} handle SVG viewBox scaling and coordinate precision?`,
+          answer: `${seed.name} reads the root viewBox and width/height attributes so paths scale proportionally without clipping strokes or distorting bezier curves when performing ${kw0}.`,
+        },
+        {
+          question: `What does a typical transformation look like for ${kw1}?`,
+          answer: `Starting with "${seed.sampleInput}", the workspace immediately generates "${seed.sampleOutput}", allowing designers and front-end engineers to verify the output before copying.`,
+        },
+        {
+          question: `Can I use the output from ${seed.name} directly in React, Tailwind, or production HTML?`,
+          answer: `Yes. The generated markup and assets follow standard W3C SVG 1.1/2.0 specifications and clean attribute formatting suitable for modern web bundles and design systems.`,
+        },
+      ],
+    };
+  }
+
+  if (
+    seed.slug.includes('png') ||
+    seed.slug.includes('jpg') ||
+    seed.slug.includes('image') ||
+    seed.slug.includes('photo') ||
+    seed.slug.includes('meme') ||
+    seed.slug.includes('qr-code-scanner')
+  ) {
+    return {
+      howToUse: [
+        `Drop your raster image into ${seed.name} or click "Load Sample" to render the test canvas (${seed.sampleInput}).`,
+        `Set your target pixel dimensions, compression quality, color threshold, or region coordinates for ${kw0}.`,
+        `Compare the live HTML5 Canvas preview and exact KB/pixel telemetry before exporting.`,
+        `Download the processed file or copy the result (${seed.sampleOutput}) directly from browser memory.`,
+      ],
+      faqs: [
+        {
+          question: `How does ${seed.name} maintain image quality during ${kw0}?`,
+          answer: `${seed.name} renders pixels onto a high-precision HTML5 2D Canvas context using bicubic interpolation and typed Uint8ClampedArray pixel buffers, ensuring crisp edges and accurate color channels.`,
+        },
+        {
+          question: `What output can I expect from ${kw1} on a standard image?`,
+          answer: `When tested with "${seed.sampleInput}", the tool outputs "${seed.sampleOutput}" while displaying exact before-and-after dimensions and byte sizes.`,
+        },
+        {
+          question: `Are EXIF GPS tags or private metadata stripped during ${kw2}?`,
+          answer: `Re-encoding an image through the browser's Canvas toBlob/toDataURL pipeline naturally writes a clean pixel stream without legacy camera EXIF or GPS location blocks.`,
+        },
+      ],
+    };
+  }
+
+  if (
+    seed.slug.includes('video') ||
+    seed.slug.includes('audio') ||
+    seed.slug.includes('recorder') ||
+    seed.slug.includes('webcam') ||
+    seed.slug.includes('subtitle')
+  ) {
+    return {
+      howToUse: [
+        `Load your media file or initialize device capture in ${seed.name}, or click "Load Sample" (${seed.sampleInput}).`,
+        `Set your start/end timestamps, playback rate, frame interval, or bitrate parameters for ${kw0}.`,
+        `Preview the media stream, waveform, or timing cues directly inside the browser workspace.`,
+        `Export or copy the processed media output (${seed.sampleOutput}) locally.`,
+      ],
+      faqs: [
+        {
+          question: `Which browser APIs power ${seed.name} without server transcoding?`,
+          answer: `${seed.name} leverages the native Web Audio API (AudioContext & OfflineAudioContext), HTMLMediaElement frame capture, and MediaRecorder streams to process "${seed.sampleInput}" locally.`,
+        },
+        {
+          question: `What result does ${kw1} produce on sample media inputs?`,
+          answer: `Given "${seed.sampleInput}", the utility outputs "${seed.sampleOutput}" with frame-accurate timestamps and zero network latency.`,
+        },
+        {
+          question: `What media formats and codecs are supported for ${kw2}?`,
+          answer: `Standard browser-supported containers including MP4 (H.264/AAC), WebM (VP8/VP9/Opus), WAV (16-bit PCM), MP3, and UTF-8 SRT/WebVTT caption files work seamlessly across modern desktop and mobile browsers.`,
+        },
+      ],
+    };
+  }
+
+  if (seed.category === 'calculators') {
+    return {
+      howToUse: [
+        `Enter your input values into ${seed.name} or click "Load Sample" to test with "${seed.sampleInput}".`,
+        `Adjust rates, tenures, units, or compounding frequencies to match your exact ${kw0} scenario.`,
+        `Inspect the primary readout and breakdown cards formatted with tabular numerals (${seed.sampleOutput}).`,
+        `Click "Copy Result" to copy the complete calculation summary for spreadsheets or reports.`,
+      ],
+      faqs: [
+        {
+          question: `What mathematical formula or conversion standard does ${seed.name} use?`,
+          answer: `${seed.name} applies standard double-precision IEEE 754 floating-point arithmetic and industry-standard formulas for ${kw0}, preventing rounding drift across multi-step calculations.`,
+        },
+        {
+          question: `Can you walk through a concrete example using ${kw1}?`,
+          answer: `Yes. Using inputs "${seed.sampleInput}", ${seed.name} computes "${seed.sampleOutput}" instantaneously as you type.`,
+        },
+        {
+          question: `Why is ${kw2} useful for planning and comparison?`,
+          answer: `By updating all dependent metrics in real time as you change any variable, ${seed.name} lets you compare multiple scenarios side by side without rebuilding spreadsheet formulas.`,
+        },
+      ],
+    };
+  }
+
+  return {
+    howToUse: [
+      `Paste your source text, code, or payload into ${seed.name}, or click "Load Sample" to populate "${seed.sampleInput}".`,
+      `Select your formatting mode, delimiter, encoding standard, or filter rules for ${kw0}.`,
+      `Verify the transformed output (${seed.sampleOutput}) in real time in the output pane.`,
+      `Click "Copy" to copy the clean result directly to your system clipboard.`,
+    ],
+    faqs: [
+      {
+        question: `How does ${seed.name} handle UTF-8 characters, multi-line strings, and edge cases?`,
+        answer: `${seed.name} processes strings using Unicode-aware regular expressions, TextEncoder byte arrays, or native Web Crypto routines so emojis, accented characters, and CRLF/LF line endings are handled accurately during ${kw0}.`,
+      },
+      {
+        question: `What does ${kw1} output for a typical input?`,
+        answer: `For example, supplying "${seed.sampleInput}" immediately yields "${seed.sampleOutput}" with deterministic client-side parsing.`,
+      },
+      {
+        question: `Is it safe to paste production tokens, code snippets, or private lists into ${seed.name}?`,
+        answer: `Yes. All parsing and transformation for ${kw2} happens strictly inside your browser's JavaScript runtime with zero external network requests or telemetry.`,
+      },
+    ],
+  };
+}
+
 function buildToolDef(seed: CompactToolSeed): ToolDefinition {
+  const specific = buildToolSpecificContent(seed);
   return {
     slug: seed.slug,
     name: seed.name,
@@ -196,39 +367,21 @@ function buildToolDef(seed: CompactToolSeed): ToolDefinition {
     targetKeyword: seed.name,
     seoTitle: `${seed.name} – ${seed.h1} | UtilBox`,
     metaTitle: `${seed.name} – ${seed.h1} | UtilBox`,
-    metaDescription: `${seed.description} 100% free client-side execution inside your browser with zero uploads or API keys.`,
+    metaDescription: `${seed.description} Example: ${seed.sampleInput} → ${seed.sampleOutput}.`,
     category: seed.category,
     icon: seed.icon,
     description: seed.description,
     keywords: seed.keywords,
     relatedSlugs: seed.relatedSlugs,
-    howToUse: [
-      `Open ${seed.name} or click "Load Sample" to populate verified test data immediately.`,
-      `Configure your inputs, parameters, or upload your local file directly inside the workspace.`,
-      `Review real-time results calculated locally in your browser with tabular precision.`,
-      `Click "Copy" or the download action button to export your final output with zero server uploads.`,
-    ],
+    howToUse: specific.howToUse,
     examples: [
       {
-        title: `Practical ${seed.name} Example`,
+        title: `${seed.name} Input & Output Example`,
         input: seed.sampleInput,
         output: seed.sampleOutput,
       },
     ],
-    faqs: [
-      {
-        question: `Does ${seed.name} run 100% locally in my web browser?`,
-        answer: `Yes. ${seed.name} executes entirely inside your browser memory using client-side JavaScript, HTML5 Canvas, or Web Crypto APIs. Your files and data never leave your device.`,
-      },
-      {
-        question: `Is ${seed.name} free to use without creating an account?`,
-        answer: `Yes. Every utility on UtilBox is 100% free with zero sign-up walls, zero watermarks, and no daily usage limits.`,
-      },
-      {
-        question: `Can I use ${seed.name} on both mobile phones and desktop computers?`,
-        answer: `Yes. The workspace automatically adapts to mobile touch screens and desktop monitors with responsive layouts and instant one-tap copy or download controls.`,
-      },
-    ],
+    faqs: specific.faqs,
     component: seed.component,
   };
 }

@@ -76,8 +76,9 @@ function runPrerender() {
     } else {
       const slug = route.replace(/^\/+/, '');
       const routeDir = path.join(distDir, slug);
-      fs.mkdirSync(routeDir, { recursive: true });
-      fs.writeFileSync(path.join(routeDir, 'index.html'), html, 'utf-8');
+      if (fs.existsSync(routeDir)) {
+        fs.rmSync(routeDir, { recursive: true, force: true });
+      }
       fs.writeFileSync(path.join(distDir, `${slug}.html`), html, 'utf-8');
     }
   }
