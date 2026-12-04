@@ -199,7 +199,7 @@ export const CATEGORIES: CategoryDefinition[] = [
   },
 ];
 
-export const toolsRegistry: ToolDefinition[] = [
+const rawToolsRegistry: ToolDefinition[] = [
   // ==================== CATEGORY 1: TEXT TOOLS ====================
   {
     slug: 'word-character-counter',
@@ -2480,6 +2480,20 @@ export const toolsRegistry: ToolDefinition[] = [
   ...extendedToolsRegistry,
 ];
 
+export const toolsRegistry: ToolDefinition[] = (() => {
+  const seen = new Set<string>();
+  const unique: ToolDefinition[] = [];
+  for (const tool of rawToolsRegistry) {
+    const cleanSlug = tool.slug.trim().replace(/^\/+|\/+$/g, '');
+    if (!cleanSlug || cleanSlug.includes('tool') || cleanSlug.includes('/') || seen.has(cleanSlug)) {
+      continue;
+    }
+    seen.add(cleanSlug);
+    unique.push({ ...tool, slug: cleanSlug });
+  }
+  return unique;
+})();
+
 // ==================== REGISTRY LOOKUP HELPERS ====================
 
 export function normalizePathname(rawPath: string): string {
@@ -2710,7 +2724,7 @@ function escapeXml(unsafe: string): string {
 }
 
 export function generateSitemapXml(): string {
-  const lastmod = '2025-03-01';
+  const lastmod = '2026-12-04';
   const routes = getAllValidRoutes();
   const categoryRoutes = new Set(CATEGORIES.map((c) => `/${c.slug}`));
   const legalRoutes = new Set(['/about', '/privacy-policy', '/terms-of-use', '/contact']);
