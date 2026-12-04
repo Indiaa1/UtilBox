@@ -56,26 +56,26 @@ export default {
     const cleanLowerPath = (pathname.replace(/\/+$/, '') || '/').toLowerCase();
     const isHead = request.method === 'HEAD';
 
-    // 1. Always serve /robots.txt directly with exact text/plain; charset=utf-8 header (never HTML or 404)
+    // 1. Always serve /robots.txt directly with exact text/plain; charset=UTF-8 header (never HTML or 404)
     if (cleanLowerPath === '/robots.txt') {
       const body = generateRobotsTxt();
       return new Response(isHead ? null : body, {
         status: 200,
         headers: {
-          'Content-Type': 'text/plain; charset=utf-8',
+          'Content-Type': 'text/plain; charset=UTF-8',
           'Cache-Control': 'public, max-age=3600',
           'Access-Control-Allow-Origin': '*',
         },
       });
     }
 
-    // 2. Always serve /sitemap.xml directly with exact application/xml; charset=utf-8 header (never HTML or 404)
+    // 2. Always serve /sitemap.xml directly with exact application/xml; charset=UTF-8 header (never HTML or 404)
     if (cleanLowerPath === '/sitemap.xml' || cleanLowerPath === '/sitemap_index.xml') {
       const body = generateSitemapXml().trim() + '\n';
       return new Response(isHead ? null : body, {
         status: 200,
         headers: {
-          'Content-Type': 'application/xml; charset=utf-8',
+          'Content-Type': 'application/xml; charset=UTF-8',
           'Cache-Control': 'public, max-age=3600',
           'Access-Control-Allow-Origin': '*',
         },
