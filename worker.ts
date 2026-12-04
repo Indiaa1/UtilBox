@@ -29,7 +29,7 @@ const WEB_MANIFEST_INLINE = JSON.stringify(
     name: 'UtilBox',
     short_name: 'UtilBox',
     description:
-      '30 Free Online Tools for text formatting, social media creators, and everyday financial & date calculations. 100% client-side in your browser.',
+      '147+ Free Online Browser Tools for PDF, Images, SVG, Financial Calculators, Text Formatting, Social Media Creators, and Developers. 100% client-side in your browser.',
     start_url: '/',
     scope: '/',
     display: 'standalone',
@@ -53,48 +53,52 @@ export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
     const pathname = url.pathname;
+    const cleanLowerPath = (pathname.replace(/\/+$/, '') || '/').toLowerCase();
+    const isHead = request.method === 'HEAD';
 
-    // 1. Always serve /robots.txt directly with exact text/plain headers (never HTML or 404)
-    if (pathname === '/robots.txt' || pathname === '/robots.txt/') {
-      return new Response(generateRobotsTxt(), {
+    // 1. Always serve /robots.txt directly with exact text/plain; charset=utf-8 header (never HTML or 404)
+    if (cleanLowerPath === '/robots.txt') {
+      const body = generateRobotsTxt();
+      return new Response(isHead ? null : body, {
         status: 200,
         headers: {
-          'content-type': 'text/plain; charset=utf-8',
-          'cache-control': 'public, max-age=3600',
-          'x-robots-tag': 'all',
+          'Content-Type': 'text/plain; charset=utf-8',
+          'Cache-Control': 'public, max-age=3600',
+          'Access-Control-Allow-Origin': '*',
         },
       });
     }
 
-    // 2. Always serve /sitemap.xml directly with exact application/xml headers (never HTML or 404)
-    if (pathname === '/sitemap.xml' || pathname === '/sitemap.xml/') {
-      return new Response(generateSitemapXml(), {
+    // 2. Always serve /sitemap.xml directly with exact application/xml; charset=utf-8 header (never HTML or 404)
+    if (cleanLowerPath === '/sitemap.xml' || cleanLowerPath === '/sitemap_index.xml') {
+      const body = generateSitemapXml().trim() + '\n';
+      return new Response(isHead ? null : body, {
         status: 200,
         headers: {
-          'content-type': 'application/xml; charset=utf-8',
-          'cache-control': 'public, max-age=3600',
-          'x-robots-tag': 'noindex',
+          'Content-Type': 'application/xml; charset=utf-8',
+          'Cache-Control': 'public, max-age=3600',
+          'Access-Control-Allow-Origin': '*',
         },
       });
     }
 
     // 3. Direct SVG Favicon and Web Manifest handling (never hijacked by SPA fallback HTML)
-    if (pathname === '/icon.svg' || pathname === '/favicon.svg') {
-      return new Response(ICON_SVG_INLINE, {
+    if (cleanLowerPath === '/icon.svg' || cleanLowerPath === '/favicon.svg') {
+      return new Response(isHead ? null : ICON_SVG_INLINE, {
         status: 200,
         headers: {
-          'content-type': 'image/svg+xml; charset=utf-8',
-          'cache-control': 'public, max-age=86400',
+          'Content-Type': 'image/svg+xml; charset=utf-8',
+          'Cache-Control': 'public, max-age=86400',
         },
       });
     }
 
-    if (pathname === '/site.webmanifest' || pathname === '/manifest.webmanifest') {
-      return new Response(WEB_MANIFEST_INLINE, {
+    if (cleanLowerPath === '/site.webmanifest' || cleanLowerPath === '/manifest.webmanifest') {
+      return new Response(isHead ? null : WEB_MANIFEST_INLINE, {
         status: 200,
         headers: {
-          'content-type': 'application/manifest+json; charset=utf-8',
-          'cache-control': 'public, max-age=86400',
+          'Content-Type': 'application/manifest+json; charset=utf-8',
+          'Cache-Control': 'public, max-age=86400',
         },
       });
     }
@@ -110,6 +114,14 @@ export default {
       const assetResponse = await env.ASSETS.fetch(request);
       if (assetResponse.status !== 404) {
         return assetResponse;
+      }
+
+      // Never return HTML fallback for non-HTML file extensions (.xml, .txt, .json, .ico, .png, .svg, .js, .css)
+      if (/\.(xml|txt|json|webmanifest|ico|png|svg|jpg|jpeg|webp|js|css|map)$/i.test(pathname)) {
+        return new Response('Not Found', {
+          status: 404,
+          headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+        });
       }
 
       // If route is a known SPA route, serve its prerendered index.html
@@ -129,7 +141,7 @@ export default {
       return new Response(notFoundRes.body, {
         status: 404,
         headers: {
-          'content-type': 'text/html; charset=utf-8',
+          'Content-Type': 'text/html; charset=utf-8',
         },
       });
     }
@@ -137,3 +149,4 @@ export default {
     return new Response('Not Found', { status: 404 });
   },
 };
+

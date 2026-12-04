@@ -11,35 +11,19 @@ async function startServer() {
   const publicDir = path.resolve(rootDir, 'public');
 
   // Serve /robots.txt with exact text/plain; charset=utf-8 header
-  app.get('/robots.txt', async (_req, res) => {
+  app.get(['/robots.txt', '/robots.txt/'], async (_req, res) => {
     res.setHeader('Content-Type', 'text/plain; charset=utf-8');
     res.setHeader('Cache-Control', 'public, max-age=3600');
-    const distRobots = path.join(distDir, 'robots.txt');
-    const pubRobots = path.join(publicDir, 'robots.txt');
-    if (fs.existsSync(distRobots)) {
-      return res.status(200).send(fs.readFileSync(distRobots, 'utf-8'));
-    }
-    if (fs.existsSync(pubRobots)) {
-      return res.status(200).send(fs.readFileSync(pubRobots, 'utf-8'));
-    }
     const { generateRobotsTxt } = await import('./src/data/toolsRegistry.ts');
     res.status(200).send(generateRobotsTxt());
   });
 
   // Serve /sitemap.xml with exact application/xml; charset=utf-8 header
-  app.get('/sitemap.xml', async (_req, res) => {
+  app.get(['/sitemap.xml', '/sitemap.xml/', '/sitemap_index.xml'], async (_req, res) => {
     res.setHeader('Content-Type', 'application/xml; charset=utf-8');
     res.setHeader('Cache-Control', 'public, max-age=3600');
-    const distSitemap = path.join(distDir, 'sitemap.xml');
-    const pubSitemap = path.join(publicDir, 'sitemap.xml');
-    if (fs.existsSync(distSitemap)) {
-      return res.status(200).send(fs.readFileSync(distSitemap, 'utf-8'));
-    }
-    if (fs.existsSync(pubSitemap)) {
-      return res.status(200).send(fs.readFileSync(pubSitemap, 'utf-8'));
-    }
     const { generateSitemapXml } = await import('./src/data/toolsRegistry.ts');
-    res.status(200).send(generateSitemapXml());
+    res.status(200).send(generateSitemapXml().trim() + '\n');
   });
 
   // Serve favicons, apple-touch-icon, and webmanifest files directly from public/ or dist/

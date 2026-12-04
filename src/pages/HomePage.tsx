@@ -45,12 +45,12 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
 
   return (
     <div>
-      {/* Hero + Instant Search Across All 50 Tools */}
+      {/* Hero + Instant Search Across All Tools */}
       <section className="bg-white dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 md:py-14">
           <div className="max-w-3xl">
             <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-blue-600 dark:text-blue-400 mb-3">
-              <span>50 Free Online Browser Tools</span>
+              <span>{toolsRegistry.length} Free Online Browser Tools</span>
               <span aria-hidden="true">·</span>
               <span>100% Client-Side Execution</span>
               <span aria-hidden="true">·</span>
@@ -63,13 +63,13 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
               Fast, Private Browser Tools for PDF, Images, Calculators &amp; Text
             </h1>
             <p className="mt-3.5 text-sm sm:text-base text-slate-600 dark:text-slate-400 leading-relaxed max-w-2xl">
-              Merge and compress PDFs, resize images, calculate Loan EMI, SIP &amp;
+              Merge and split PDFs, convert PNG/JPG/WebP/SVG, calculate Loan EMI, SIP &amp;
               Indian GST, clean text lists, and format JSON—all running 100% locally
               inside your browser tab with zero server uploads.
             </p>
           </div>
 
-          {/* Instant Search Across All 50 Tools & Category Filter Bar */}
+          {/* Instant Search Across All Tools & Category Filter Bar */}
           <div className="mt-7 max-w-3xl space-y-3.5">
             <div className="relative">
               <Search className="w-4 h-4 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -77,8 +77,8 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
                 type="search"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                aria-label="Search all 50 browser tools by name, keyword, or task"
-                placeholder="Search all 50 tools (e.g., Merge PDF, Compress Image, EMI, SIP, GST, Word Counter, JSON, QR Code)..."
+                aria-label={`Search all ${toolsRegistry.length} browser tools by name, keyword, or task`}
+                placeholder={`Search all ${toolsRegistry.length} tools (e.g., Merge PDF, Split PDF, SVG to PNG, EMI, SIP, GST, BMI, JSON, UUID)...`}
                 className="w-full pl-11 pr-4 py-3.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white dark:focus:bg-slate-950 transition-colors"
               />
             </div>
@@ -91,12 +91,11 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
               >
                 {[
                   { id: 'featured', label: `Top Featured (${featuredTools.length})` },
-                  { id: 'calculators', label: 'Calculators (14)' },
-                  { id: 'pdf-image-tools', label: 'PDF & Image (8)' },
-                  { id: 'text-tools', label: 'Text Tools (14)' },
-                  { id: 'creator-tools', label: 'Creator (10)' },
-                  { id: 'developer-tools', label: 'Developer (4)' },
-                  { id: 'all', label: 'All 50' },
+                  ...CATEGORIES.map((c) => ({
+                    id: c.slug,
+                    label: `${c.shortName} (${getToolsByCategory(c.slug).length})`,
+                  })),
+                  { id: 'all', label: `All ${toolsRegistry.length}` },
                 ].map((tab) => {
                   const active = activeCategory === tab.id;
                   return (
@@ -125,7 +124,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
       </section>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-14">
-        {/* If user is searching or selected a category tab, show matching tools across the 50-tool catalog */}
+        {/* If user is searching or selected a category tab, show matching tools across the full catalog */}
         {isFilteredView ? (
           <section>
             <div className="flex flex-wrap items-center justify-between gap-2 mb-5">
@@ -134,11 +133,11 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
                   {searchQuery.trim()
                     ? `Search Results for "${searchQuery}" (${filteredTools.length})`
                     : activeCategory === 'all'
-                      ? `All 50 Browser Utilities`
+                      ? `All ${toolsRegistry.length} Browser Utilities`
                       : CATEGORIES.find((c) => c.slug === activeCategory)?.name}
                 </h2>
                 <p className="text-xs text-slate-500 mt-0.5 tabular-nums">
-                  Showing {filteredTools.length} of 50 tools
+                  Showing {filteredTools.length} of {toolsRegistry.length} tools
                 </p>
               </div>
               <button
@@ -215,7 +214,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
                     Most Popular &amp; High-Demand Tools ({featuredTools.length})
                   </h2>
                   <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1">
-                    Curated everyday essentials across PDF, Image, Financial Calculators, Text &amp; Developer utilities. Use search above or category hubs below for all 50 tools.
+                    Curated everyday essentials across PDF, Image, Financial Calculators, Text &amp; Developer utilities. Use search above or category hubs below for all {toolsRegistry.length} tools.
                   </p>
                 </div>
                 <button
@@ -223,7 +222,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
                   onClick={() => setActiveCategory('all')}
                   className="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline self-start sm:self-auto cursor-pointer whitespace-nowrap"
                 >
-                  View All 50 Tools →
+                  View All {toolsRegistry.length} Tools →
                 </button>
               </div>
 
@@ -274,7 +273,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
               <div className="mb-6">
                 <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-600 dark:text-blue-400 mb-1">
                   <FolderKanban className="w-3.5 h-3.5" />
-                  <span>Full 50-Tool Catalog by Category</span>
+                  <span>Full {toolsRegistry.length}-Tool Catalog by Category</span>
                 </div>
                 <h2
                   id="category-directory-heading"
@@ -283,7 +282,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
                   Browse Dedicated Category Hubs
                 </h2>
                 <p className="mt-1 text-xs sm:text-sm text-slate-600 dark:text-slate-400 max-w-2xl">
-                  Explore all 50 browser utilities organized into 5 specialized hubs, or click any quick-jump tool link below.
+                  Explore all {toolsRegistry.length} browser utilities organized into 5 specialized hubs, or click any quick-jump tool link below.
                 </p>
               </div>
 

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { ChevronRight, CheckCircle2, ArrowRight } from 'lucide-react';
-import { CATEGORIES, toolsRegistry } from '../data/toolsRegistry';
+import { CATEGORIES, toolsRegistry, getToolsByCategory } from '../data/toolsRegistry';
 import { SmartLink } from '../components/Layout';
 
 interface PageProps {
@@ -24,7 +24,7 @@ export const AboutPage: React.FC<PageProps> = ({ onNavigate }) => {
             About UtilBox &amp; Browser-Side Privacy Architecture
           </h1>
           <p className="mt-2 text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-            UtilBox is a developer-grade suite of 30 client-side micro-tools built for writers, software engineers, social media creators, students, and business professionals.
+            UtilBox is a developer-grade suite of {toolsRegistry.length} client-side micro-tools built for writers, software engineers, designers, social media creators, students, and business professionals.
           </p>
         </div>
 
@@ -33,18 +33,18 @@ export const AboutPage: React.FC<PageProps> = ({ onNavigate }) => {
             1. Our Core Engineering Mandate: 100% Client-Side Execution
           </h2>
           <p>
-            Most legacy online utility websites force you to submit forms to remote servers, wait for backend queue processing, or create an account just to clean a list of lines or calculate a loan prepayment schedule.
+            Most legacy online utility websites force you to submit forms to remote servers, wait for backend queue processing, or create an account just to split a PDF, convert an SVG, clean a list of lines, or calculate a loan prepayment schedule.
           </p>
           <p>
-            UtilBox takes the opposite architectural approach: every single one of our 30 micro-tools runs 100% locally inside your web browser using pure TypeScript and JavaScript logic. When you paste confidential text into our Word Counter, compare files in our Text Diff Checker, or calculate profit margins, zero bytes of your input data are sent to an external API.
+            UtilBox takes the opposite architectural approach: every single one of our {toolsRegistry.length} micro-tools runs 100% locally inside your web browser using pure TypeScript and JavaScript logic. When you merge or split PDFs, convert PNG/JPG/WebP/SVG images, paste confidential text into our Word Counter, or calculate profit margins, zero bytes of your input data are sent to an external API.
           </p>
         </section>
 
         <section className="space-y-3 text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
           <h2 className="text-lg font-bold text-slate-900 dark:text-white">
-            2. Three Focused Utility Categories
+            2. Five Focused Utility Categories ({toolsRegistry.length} Tools)
           </h2>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 pt-2">
             {CATEGORIES.map((cat) => (
               <SmartLink
                 key={cat.slug}
@@ -53,7 +53,7 @@ export const AboutPage: React.FC<PageProps> = ({ onNavigate }) => {
                 className="p-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 hover:border-blue-500 transition-colors"
               >
                 <div className="text-sm font-bold text-slate-900 dark:text-white">
-                  {cat.shortName} (10)
+                  {cat.shortName} ({getToolsByCategory(cat.slug).length})
                 </div>
                 <p className="mt-1 text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
                   {cat.description}
@@ -102,7 +102,7 @@ export const PrivacyPolicyPage: React.FC<PageProps> = ({ onNavigate }) => {
             1. Local In-Browser Tool Processing
           </h2>
           <p>
-            All 30 text formatting utilities, creator tools, and financial/date calculators on UtilBox execute locally within your web browser. Any text, SRT subtitles, URLs, dates, or numbers you type or paste into a tool workspace remain in your device’s volatile memory and are never transmitted to or stored on our servers.
+            All {toolsRegistry.length} PDF &amp; image tools, SVG utilities, text formatting utilities, creator tools, developer utilities, and financial/date calculators on UtilBox execute locally within your web browser. Any files, PDFs, images, text, SRT subtitles, URLs, dates, or numbers you open or paste into a tool workspace remain in your device’s volatile memory and are never transmitted to or stored on our servers.
           </p>
         </section>
 
@@ -223,7 +223,7 @@ export const TermsOfUsePage: React.FC<PageProps> = ({ onNavigate }) => {
             3. No Warranty &amp; Limitation of Liability
           </h2>
           <p>
-            UtilBox and its 30 browser utilities are provided &ldquo;AS IS&rdquo; without warranties of any kind, whether express or implied. While every formula and text transformation algorithm is rigorously tested against edge cases, users are solely responsible for verifying outputs before publishing content or executing financial transactions.
+            UtilBox and its {toolsRegistry.length} browser utilities are provided &ldquo;AS IS&rdquo; without warranties of any kind, whether express or implied. While every formula and text transformation algorithm is rigorously tested against edge cases, users are solely responsible for verifying outputs before publishing content or executing financial transactions.
           </p>
         </section>
 
@@ -428,7 +428,7 @@ export const NotFoundPage: React.FC<PageProps> = ({ onNavigate }) => {
             onNavigate={onNavigate}
             className="px-4 py-2.5 text-xs font-semibold rounded-lg bg-blue-600 hover:bg-blue-700 text-white transition-colors"
           >
-            Back to All 30 Tools
+            Back to All {toolsRegistry.length} Tools
           </SmartLink>
           {CATEGORIES.map((cat) => (
             <SmartLink

@@ -3,12 +3,53 @@ import react from '@vitejs/plugin-react';
 import fs from 'fs';
 import path from 'path';
 import {defineConfig} from 'vite';
+import {generateRobotsTxt, generateSitemapXml} from './src/data/toolsRegistry';
+
+const HEADERS_CONTENT = `/robots.txt
+  Content-Type: text/plain; charset=utf-8
+  Cache-Control: public, max-age=3600
+
+/sitemap.xml
+  Content-Type: application/xml; charset=utf-8
+  Cache-Control: public, max-age=3600
+
+/icon.svg
+  Content-Type: image/svg+xml; charset=utf-8
+  Cache-Control: public, max-age=86400
+
+/site.webmanifest
+  Content-Type: application/manifest+json; charset=utf-8
+  Cache-Control: public, max-age=86400
+
+/manifest.webmanifest
+  Content-Type: application/manifest+json; charset=utf-8
+  Cache-Control: public, max-age=86400
+`;
+
+function writeCrawlerFiles(targetDir: string): void {
+  if (!fs.existsSync(targetDir)) {
+    fs.mkdirSync(targetDir, {recursive: true});
+  }
+  fs.writeFileSync(path.join(targetDir, 'robots.txt'), generateRobotsTxt(), 'utf-8');
+  fs.writeFileSync(path.join(targetDir, 'sitemap.xml'), generateSitemapXml().trim() + '\n', 'utf-8');
+  fs.writeFileSync(path.join(targetDir, '_headers'), HEADERS_CONTENT, 'utf-8');
+}
 
 export default defineConfig(() => {
   return {
     plugins: [
       react(),
       tailwindcss(),
+      {
+        name: 'generate-seo-crawler-files',
+        buildStart(): void {
+          writeCrawlerFiles(path.resolve(__dirname, 'public'));
+        },
+        closeBundle(error?: Error): void {
+          if (error) return;
+          writeCrawlerFiles(path.resolve(__dirname, 'dist'));
+        },
+      },
       // Copies src/assets into dist/ so root-relative URLs like
       // "/src/assets/images/..." (e.g. generate_image output) still resolve
       // in production builds. Do not remove.

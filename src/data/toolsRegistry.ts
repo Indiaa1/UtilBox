@@ -109,6 +109,7 @@ import {
   JsonFormatterTool,
   Base64ConverterTool,
 } from '../components/tools/DeveloperTools';
+import { extendedToolsRegistry } from './extendedToolsRegistry';
 
 export const CANONICAL_BASE = 'https://utilbox.fsite.workers.dev';
 export const GOOGLE_SITE_VERIFICATION = 'O-cwM9ZbFyQTKNhBrz5rAwGtTt0IfJTbesgGLxEwL6U';
@@ -2476,6 +2477,7 @@ export const toolsRegistry: ToolDefinition[] = [
     ],
     component: ExtractUrlsTool,
   },
+  ...extendedToolsRegistry,
 ];
 
 // ==================== REGISTRY LOOKUP HELPERS ====================
@@ -2534,10 +2536,11 @@ export function getRouteMetadata(rawPathname: string): RouteSeoMetadata {
   const canonicalUrl = pathname === '/' ? `${CANONICAL_BASE}/` : `${CANONICAL_BASE}${pathname}`;
 
   if (pathname === '/') {
+    const totalCount = toolsRegistry.length;
     return {
-      title: 'UtilBox – 50 Free Online Calculators, PDF, Image, Text & Developer Tools',
+      title: `UtilBox – ${totalCount}+ Free Online Calculators, PDF, Image, SVG, Text & Developer Tools`,
       description:
-        'Use 50 fast, free client-side online tools for Loan EMI, SIP & GST calculation, PDF merge & compression, image resize, text formatting, QR codes, and JSON formatting.',
+        `Use ${totalCount} fast, free client-side online tools for PDF merge & split, PNG/JPG/SVG conversion, Loan EMI, SIP & GST calculation, audio/video utilities, text formatting, and developer tools.`,
       canonicalUrl,
       ogType: 'website',
       is404: false,
@@ -2548,7 +2551,7 @@ export function getRouteMetadata(rawPathname: string): RouteSeoMetadata {
           name: 'UtilBox',
           url: `${CANONICAL_BASE}/`,
           description:
-            '50 free online client-side browser micro-tools across financial calculators, PDF & image converters, text formatting, creator utilities, and developer tools.',
+            `${totalCount} free online client-side browser micro-tools across financial calculators, PDF & image converters, SVG vector utilities, text formatting, creator utilities, and developer tools.`,
         },
         {
           '@context': 'https://schema.org',
@@ -2631,9 +2634,9 @@ export function getRouteMetadata(rawPathname: string): RouteSeoMetadata {
 
   const legalPages: Record<string, { title: string; description: string }> = {
     '/about': {
-      title: 'About UtilBox – 50 Privacy-First Client-Side Browser Tools',
+      title: `About UtilBox – ${toolsRegistry.length} Privacy-First Client-Side Browser Tools`,
       description:
-        'Learn how UtilBox runs 50 calculators, PDF & image tools, text utilities, creator tools, and developer utilities 100% locally in your web browser with zero server uploads.',
+        `Learn how UtilBox runs ${toolsRegistry.length} calculators, PDF & image tools, SVG utilities, text utilities, creator tools, and developer utilities 100% locally in your web browser with zero server uploads.`,
     },
     '/privacy-policy': {
       title: 'Privacy Policy – Local Browser Processing & Cookie Disclosure | UtilBox',
@@ -2673,7 +2676,7 @@ export function getRouteMetadata(rawPathname: string): RouteSeoMetadata {
 
   return {
     title: 'Page Not Found (404) | UtilBox',
-    description: 'The requested page could not be found. Browse all 50 free online browser tools on UtilBox.',
+    description: `The requested page could not be found. Browse all ${toolsRegistry.length} free online browser tools on UtilBox.`,
     canonicalUrl: `${CANONICAL_BASE}/`,
     ogType: 'website',
     is404: true,
@@ -2690,8 +2693,11 @@ export function getAllValidRoutes(): string[] {
     '/terms-of-use',
     '/contact',
   ];
-  const toolRoutes = toolsRegistry.map((t) => `/${t.slug}`);
-  return [...staticRoutes, ...toolRoutes];
+  const toolRoutes = toolsRegistry
+    .map((t) => t.slug.trim().replace(/^\/+|\/+$/g, ''))
+    .filter((slug) => slug.length > 0 && !slug.includes('tool') && !slug.includes('/'))
+    .map((slug) => `/${slug}`);
+  return Array.from(new Set([...staticRoutes, ...toolRoutes]));
 }
 
 function escapeXml(unsafe: string): string {
@@ -2704,29 +2710,39 @@ function escapeXml(unsafe: string): string {
 }
 
 export function generateSitemapXml(): string {
-  const lastmod = '2026-12-03';
+  const lastmod = '2025-03-01';
   const routes = getAllValidRoutes();
-  const categoryRoutes = CATEGORIES.map((c) => `/${c.slug}`);
-  const urls = routes
-    .map((route) => {
-      const rawLoc = route === '/' ? `${CANONICAL_BASE}/` : `${CANONICAL_BASE}${route}`;
-      const loc = escapeXml(rawLoc);
-      const priority =
-        route === '/'
-          ? '1.0'
-          : categoryRoutes.includes(route)
-          ? '0.9'
-          : ['/about', '/privacy-policy', '/terms-of-use', '/contact'].includes(route)
-          ? '0.5'
-          : '0.8';
-      return `  <url>\n    <loc>${loc}</loc>\n    <lastmod>${lastmod}</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>${priority}</priority>\n  </url>`;
-    })
-    .join('\n');
+  const categoryRoutes = new Set(CATEGORIES.map((c) => `/${c.slug}`));
+  const legalRoutes = new Set(['/about', '/privacy-policy', '/terms-of-use', '/contact']);
+  const seenLocs = new Set<string>();
+  const urlEntries: string[] = [];
 
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
+  for (const route of routes) {
+    const cleanRoute = route === '/' ? '/' : `/${route.replace(/^\/+|\/+$/g, '')}`;
+    const rawLoc = cleanRoute === '/' ? `${CANONICAL_BASE}/` : `${CANONICAL_BASE}${cleanRoute}`;
+    if (seenLocs.has(rawLoc)) continue;
+    seenLocs.add(rawLoc);
+
+    const loc = escapeXml(rawLoc);
+    const priority =
+      cleanRoute === '/'
+        ? '1.0'
+        : categoryRoutes.has(cleanRoute)
+        ? '0.9'
+        : legalRoutes.has(cleanRoute)
+        ? '0.5'
+        : '0.8';
+
+    urlEntries.push(
+      `  <url>\n    <loc>${loc}</loc>\n    <lastmod>${lastmod}</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>${priority}</priority>\n  </url>`
+    );
+  }
+
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urlEntries.join('\n')}\n</urlset>\n`;
 }
 
 export function generateRobotsTxt(): string {
   return `User-agent: *\nAllow: /\n\nSitemap: ${CANONICAL_BASE}/sitemap.xml\n`;
 }
+
 
