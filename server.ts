@@ -10,17 +10,17 @@ async function startServer() {
   const distDir = path.resolve(rootDir, 'dist');
   const publicDir = path.resolve(rootDir, 'public');
 
-  // Serve /robots.txt with exact text/plain; charset=utf-8 header
+  // Serve /robots.txt with exact text/plain; charset=UTF-8 header
   app.get(['/robots.txt', '/robots.txt/'], async (_req, res) => {
-    res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+    res.setHeader('Content-Type', 'text/plain; charset=UTF-8');
     res.setHeader('Cache-Control', 'public, max-age=3600');
     const { generateRobotsTxt } = await import('./src/data/toolsRegistry.ts');
     res.status(200).send(generateRobotsTxt());
   });
 
-  // Serve /sitemap.xml with exact application/xml; charset=utf-8 header
+  // Serve /sitemap.xml with exact application/xml; charset=UTF-8 header
   app.get(['/sitemap.xml', '/sitemap.xml/', '/sitemap_index.xml'], async (_req, res) => {
-    res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+    res.setHeader('Content-Type', 'application/xml; charset=UTF-8');
     res.setHeader('Cache-Control', 'public, max-age=3600');
     const { generateSitemapXml } = await import('./src/data/toolsRegistry.ts');
     res.status(200).send(generateSitemapXml().trim() + '\n');

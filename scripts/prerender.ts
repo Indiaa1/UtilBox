@@ -37,25 +37,25 @@ function runPrerender() {
   fs.writeFileSync(path.join(distDir, 'robots.txt'), robotsTxt, 'utf-8');
   fs.writeFileSync(path.join(distDir, 'sitemap.xml'), sitemapXml, 'utf-8');
 
-  // Write Cloudflare _headers file so static edge asset serving also sets exact Content-Type headers
-  const headersContent = `/robots.txt
-  Content-Type: text/plain; charset=utf-8
+  // Write Cloudflare _headers file so static edge asset serving sets exact Content-Type headers
+  const headersContent = `/sitemap.xml
+  Content-Type: application/xml; charset=UTF-8
   Cache-Control: public, max-age=3600
 
-/sitemap.xml
-  Content-Type: application/xml; charset=utf-8
+/robots.txt
+  Content-Type: text/plain; charset=UTF-8
   Cache-Control: public, max-age=3600
 
 /icon.svg
-  Content-Type: image/svg+xml; charset=utf-8
+  Content-Type: image/svg+xml; charset=UTF-8
   Cache-Control: public, max-age=86400
 
 /site.webmanifest
-  Content-Type: application/manifest+json; charset=utf-8
+  Content-Type: application/manifest+json; charset=UTF-8
   Cache-Control: public, max-age=86400
 
 /manifest.webmanifest
-  Content-Type: application/manifest+json; charset=utf-8
+  Content-Type: application/manifest+json; charset=UTF-8
   Cache-Control: public, max-age=86400
 `;
   fs.writeFileSync(path.join(distDir, '_headers'), headersContent, 'utf-8');

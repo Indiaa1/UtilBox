@@ -5,24 +5,24 @@ import path from 'path';
 import {defineConfig} from 'vite';
 import {generateRobotsTxt, generateSitemapXml} from './src/data/toolsRegistry';
 
-const HEADERS_CONTENT = `/robots.txt
-  Content-Type: text/plain; charset=utf-8
+const HEADERS_CONTENT = `/sitemap.xml
+  Content-Type: application/xml; charset=UTF-8
   Cache-Control: public, max-age=3600
 
-/sitemap.xml
-  Content-Type: application/xml; charset=utf-8
+/robots.txt
+  Content-Type: text/plain; charset=UTF-8
   Cache-Control: public, max-age=3600
 
 /icon.svg
-  Content-Type: image/svg+xml; charset=utf-8
+  Content-Type: image/svg+xml; charset=UTF-8
   Cache-Control: public, max-age=86400
 
 /site.webmanifest
-  Content-Type: application/manifest+json; charset=utf-8
+  Content-Type: application/manifest+json; charset=UTF-8
   Cache-Control: public, max-age=86400
 
 /manifest.webmanifest
-  Content-Type: application/manifest+json; charset=utf-8
+  Content-Type: application/manifest+json; charset=UTF-8
   Cache-Control: public, max-age=86400
 `;
 

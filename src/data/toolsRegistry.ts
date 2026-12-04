@@ -2724,7 +2724,7 @@ function escapeXml(unsafe: string): string {
 }
 
 export function generateSitemapXml(): string {
-  const lastmod = '2026-12-04';
+  const lastmod = '2026-12-05';
   const routes = getAllValidRoutes();
   const categoryRoutes = new Set(CATEGORIES.map((c) => `/${c.slug}`));
   const legalRoutes = new Set(['/about', '/privacy-policy', '/terms-of-use', '/contact']);
@@ -2756,7 +2756,7 @@ export function generateSitemapXml(): string {
 }
 
 export function generateRobotsTxt(): string {
-  return `User-agent: *\nAllow: /\n\nSitemap: ${CANONICAL_BASE}/sitemap.xml\n`;
+  return `User-agent: *\nAllow: /\nSitemap: ${CANONICAL_BASE}/sitemap.xml\n`;
 }
 
 
