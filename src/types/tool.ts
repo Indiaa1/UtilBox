@@ -1,6 +1,12 @@
 import React from 'react';
+import { LucideProps } from 'lucide-react';
 
-export type CategorySlug = 'text-tools' | 'creator-tools' | 'calculators';
+export type CategorySlug =
+  | 'text-tools'
+  | 'creator-tools'
+  | 'calculators'
+  | 'pdf-image-tools'
+  | 'developer-tools';
 
 export interface ToolExample {
   title: string;
@@ -17,11 +23,18 @@ export interface ToolFAQ {
 export interface ToolDefinition {
   slug: string;
   name: string;
+  h1: string;
   shortTitle: string;
+  targetKeyword: string;
+  seoTitle: string;
+  metaTitle?: string;
+  metaDescription?: string;
   category: CategorySlug;
   description: string;
   keywords: string[];
   popular?: boolean;
+  featuredOnHome?: boolean;
+  icon: React.ComponentType<LucideProps>;
   relatedSlugs: string[];
   howToUse: string[];
   examples: ToolExample[];

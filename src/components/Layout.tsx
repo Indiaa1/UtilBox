@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
-import { Sun, Moon, Menu, X } from 'lucide-react';
-import { CATEGORIES, toolsRegistry } from '../data/toolsRegistry';
+import React, { useState, useMemo } from 'react';
+import { Sun, Moon, Menu, X, Search, ArrowRight } from 'lucide-react';
+import { CATEGORIES, toolsRegistry, getToolsByCategory, getFeaturedHomeTools } from '../data/toolsRegistry';
 
 interface SmartLinkProps extends React.AnchorHTMLAttributes<HTMLAnchorElement> {
   href: string;
@@ -56,27 +56,47 @@ export const Layout: React.FC<LayoutProps> = ({
   children,
 }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [headerSearchOpen, setHeaderSearchOpen] = useState(false);
+  const [headerQuery, setHeaderQuery] = useState('');
 
   const navItems = [
-    { label: 'Text Tools', href: '/text-tools' },
-    { label: 'Creator Tools', href: '/creator-tools' },
     { label: 'Calculators', href: '/calculators' },
+    { label: 'Text Tools', href: '/text-tools' },
+    { label: 'PDF & Image', href: '/pdf-image-tools' },
+    { label: 'Creator Tools', href: '/creator-tools' },
+    { label: 'Developer', href: '/developer-tools' },
     { label: 'About', href: '/about' },
   ];
 
-  const popularTools = toolsRegistry.filter((t) => t.popular).slice(0, 6);
+  const featuredTools = useMemo(() => getFeaturedHomeTools().slice(0, 8), []);
+
+  const quickSearchResults = useMemo(() => {
+    const q = headerQuery.trim().toLowerCase();
+    if (!q) return toolsRegistry.slice(0, 8);
+    return toolsRegistry
+      .filter(
+        (t) =>
+          t.name.toLowerCase().includes(q) ||
+          t.shortTitle.toLowerCase().includes(q) ||
+          t.h1.toLowerCase().includes(q) ||
+          t.keywords.some((k) => k.toLowerCase().includes(q))
+      )
+      .slice(0, 10);
+  }, [headerQuery]);
 
   const handleNav = (href: string) => {
     setMobileMenuOpen(false);
+    setHeaderSearchOpen(false);
+    setHeaderQuery('');
     onNavigate(href);
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100">
-      {/* Strict 3-Zone Top Bar Contract */}
+    <div className="min-h-screen flex flex-col overflow-x-hidden bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100">
+      {/* Responsive Category-Wise Top Navigation Bar */}
       <header className="sticky top-0 z-30 bg-white/95 dark:bg-slate-950/95 backdrop-blur-xs border-b border-slate-200 dark:border-slate-800">
-        <div className="max-w-7xl mx-auto flex items-center justify-between gap-8 px-4 sm:px-6 lg:px-8 h-16">
-          {/* Zone 1: Single text element wordmark */}
+        <div className="max-w-7xl mx-auto flex items-center justify-between gap-4 px-4 sm:px-6 lg:px-8 h-16">
+          {/* Zone 1: Brand Wordmark */}
           <SmartLink
             href="/"
             onNavigate={handleNav}
@@ -85,10 +105,10 @@ export const Layout: React.FC<LayoutProps> = ({
             UtilBox
           </SmartLink>
 
-          {/* Zone 2: 4 clean single-line text navigation links */}
+          {/* Zone 2: Desktop Category Navigation Links */}
           <nav
-            aria-label="Primary Navigation"
-            className="hidden md:flex items-center gap-7 text-sm font-medium text-slate-600 dark:text-slate-300"
+            aria-label="Primary Category Navigation"
+            className="hidden lg:flex items-center gap-5 xl:gap-6 text-sm font-medium text-slate-600 dark:text-slate-300"
           >
             {navItems.map((item) => {
               const isActive = currentPath === item.href;
@@ -109,55 +129,165 @@ export const Layout: React.FC<LayoutProps> = ({
             })}
           </nav>
 
-          {/* Zone 3: Primary action (Theme toggle + mobile drawer trigger) */}
+          {/* Zone 3: Quick Tool Search Trigger + Theme Toggle + Mobile Menu Button */}
           <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                setHeaderSearchOpen((prev) => !prev);
+                setMobileMenuOpen(false);
+              }}
+              aria-label="Search all 50 tools"
+              className="inline-flex items-center gap-2 px-3 py-2 text-xs font-medium text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-900 hover:bg-slate-200 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 rounded-lg transition-colors whitespace-nowrap cursor-pointer"
+            >
+              <Search className="w-3.5 h-3.5 text-slate-500" />
+              <span className="hidden sm:inline">Search 50 Tools...</span>
+            </button>
+
             <button
               type="button"
               onClick={onToggleDarkMode}
               aria-label={darkMode ? 'Switch to light theme' : 'Switch to dark theme'}
-              className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-900 hover:bg-slate-200 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-900 hover:bg-slate-200 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               {darkMode ? (
                 <>
                   <Sun className="w-3.5 h-3.5 text-amber-400" />
-                  <span>Light Mode</span>
+                  <span className="hidden sm:inline">Light</span>
                 </>
               ) : (
                 <>
                   <Moon className="w-3.5 h-3.5 text-slate-600" />
-                  <span>Dark Mode</span>
+                  <span className="hidden sm:inline">Dark</span>
                 </>
               )}
             </button>
 
             <button
               type="button"
-              onClick={() => setMobileMenuOpen((prev) => !prev)}
+              onClick={() => {
+                setMobileMenuOpen((prev) => !prev);
+                setHeaderSearchOpen(false);
+              }}
               aria-label="Toggle navigation menu"
-              className="md:hidden p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-900 cursor-pointer"
+              className="lg:hidden p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-900 cursor-pointer"
             >
               {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
           </div>
         </div>
 
-        {/* Mobile navigation drawer */}
+        {/* Instant Quick-Search Bar Drawer (Desktop & Mobile) */}
+        {headerSearchOpen && (
+          <div className="border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 px-4 sm:px-6 lg:px-8 py-4 shadow-lg">
+            <div className="max-w-3xl mx-auto">
+              <div className="relative">
+                <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="search"
+                  autoFocus
+                  value={headerQuery}
+                  onChange={(e) => setHeaderQuery(e.target.value)}
+                  placeholder="Type tool name (e.g., Merge PDF, EMI, SIP, Compress Image, JSON, QR Code, GST)..."
+                  className="w-full pl-10 pr-20 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-600"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    setHeaderSearchOpen(false);
+                    setHeaderQuery('');
+                  }}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 px-2 py-1 text-xs text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 cursor-pointer"
+                >
+                  Close
+                </button>
+              </div>
+
+              <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-72 overflow-y-auto">
+                {quickSearchResults.map((tool) => {
+                  const ToolIcon = tool.icon;
+                  return (
+                    <SmartLink
+                      key={tool.slug}
+                      href={`/${tool.slug}`}
+                      onNavigate={handleNav}
+                      className="flex items-center justify-between gap-2 p-2.5 rounded-lg hover:bg-blue-50 dark:hover:bg-slate-900 text-xs transition-colors"
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <ToolIcon className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0" />
+                        <span className="font-semibold text-slate-900 dark:text-white truncate">
+                          {tool.name}
+                        </span>
+                      </div>
+                      <ArrowRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                    </SmartLink>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Mobile Navigation Drawer with Search & Category Hubs */}
         {mobileMenuOpen && (
-          <div className="md:hidden border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 px-4 py-3 space-y-1">
-            {navItems.map((item) => (
+          <div className="lg:hidden border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 px-4 py-4 space-y-3">
+            <div className="relative">
+              <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="search"
+                value={headerQuery}
+                onChange={(e) => setHeaderQuery(e.target.value)}
+                placeholder="Search all 50 tools..."
+                className="w-full pl-10 pr-4 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-sm"
+              />
+            </div>
+
+            {headerQuery.trim() !== '' && (
+              <div className="space-y-1 max-h-56 overflow-y-auto border-b border-slate-200 dark:border-slate-800 pb-3">
+                {quickSearchResults.map((tool) => (
+                  <SmartLink
+                    key={tool.slug}
+                    href={`/${tool.slug}`}
+                    onNavigate={handleNav}
+                    className="flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-slate-900"
+                  >
+                    <span>{tool.name}</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </SmartLink>
+                ))}
+              </div>
+            )}
+
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 px-3">
+              Browse Categories
+            </div>
+            <div className="grid grid-cols-1 gap-1">
               <SmartLink
-                key={item.href}
-                href={item.href}
+                href="/"
                 onNavigate={handleNav}
-                className={`block px-3 py-2 rounded-lg text-sm font-medium ${
-                  currentPath === item.href
+                className={`block px-3 py-2.5 rounded-lg text-sm font-medium ${
+                  currentPath === '/'
                     ? 'bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400'
                     : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-900'
                 }`}
               >
-                {item.label}
+                Home (Featured Tools)
               </SmartLink>
-            ))}
+              {navItems.map((item) => (
+                <SmartLink
+                  key={item.href}
+                  href={item.href}
+                  onNavigate={handleNav}
+                  className={`block px-3 py-2.5 rounded-lg text-sm font-medium ${
+                    currentPath === item.href
+                      ? 'bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400'
+                      : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-900'
+                  }`}
+                >
+                  {item.label}
+                </SmartLink>
+              ))}
+            </div>
           </div>
         )}
       </header>
@@ -178,9 +308,9 @@ export const Layout: React.FC<LayoutProps> = ({
                 UtilBox
               </SmartLink>
               <p className="mt-2.5 text-xs text-slate-600 dark:text-slate-400 leading-relaxed max-w-sm">
-                30 fast, privacy-first browser utilities and decision calculators.
-                Every calculation and text transformation executes 100% locally in
-                your browser with zero sign-up walls or external API delays.
+                50 fast, privacy-first browser utilities across financial calculators,
+                PDF &amp; image converters, text formatting, creator tools, and
+                developer utilities. 100% local execution in your browser.
               </p>
               <div className="mt-4 flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
                 <span>100% Client-Side Execution</span>
@@ -194,26 +324,29 @@ export const Layout: React.FC<LayoutProps> = ({
                 Category Hubs
               </h3>
               <ul className="space-y-2 text-xs text-slate-600 dark:text-slate-400">
-                {CATEGORIES.map((cat) => (
-                  <li key={cat.slug}>
-                    <SmartLink
-                      href={`/${cat.slug}`}
-                      onNavigate={handleNav}
-                      className="hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
-                    >
-                      {cat.shortName} (10)
-                    </SmartLink>
-                  </li>
-                ))}
+                {CATEGORIES.map((cat) => {
+                  const count = getToolsByCategory(cat.slug).length;
+                  return (
+                    <li key={cat.slug}>
+                      <SmartLink
+                        href={`/${cat.slug}`}
+                        onNavigate={handleNav}
+                        className="hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
+                      >
+                        {cat.shortName} ({count})
+                      </SmartLink>
+                    </li>
+                  );
+                })}
               </ul>
             </div>
 
             <div>
               <h3 className="text-xs font-semibold text-slate-900 dark:text-white mb-3">
-                Popular Utilities
+                Featured Utilities
               </h3>
               <ul className="space-y-2 text-xs text-slate-600 dark:text-slate-400">
-                {popularTools.map((tool) => (
+                {featuredTools.map((tool) => (
                   <li key={tool.slug}>
                     <SmartLink
                       href={`/${tool.slug}`}
@@ -229,7 +362,7 @@ export const Layout: React.FC<LayoutProps> = ({
 
             <div>
               <h3 className="text-xs font-semibold text-slate-900 dark:text-white mb-3">
-                Company & Legal
+                Company &amp; Legal
               </h3>
               <ul className="space-y-2 text-xs text-slate-600 dark:text-slate-400">
                 <li>
@@ -265,7 +398,7 @@ export const Layout: React.FC<LayoutProps> = ({
                     onNavigate={handleNav}
                     className="hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
                   >
-                    Contact & Feedback
+                    Contact &amp; Feedback
                   </SmartLink>
                 </li>
                 <li>

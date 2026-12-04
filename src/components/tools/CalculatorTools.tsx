@@ -163,10 +163,20 @@ export const DiscountCalculatorTool: React.FC = () => {
 };
 
 // 22. GST Inclusive & Exclusive Calculator (/gst-calculator)
+const GST_SLAB_NOTES: Record<number, string> = {
+  0: '0% Exempt: Unpacked food grains, fresh milk, fresh vegetables, books, and educational services.',
+  3: '3% Slab: Gold, silver, precious jewellery, and cut/polished diamonds.',
+  5: '5% Slab: Packaged food essentials, footwear under ₹1,000, economy rail/air transport, and domestic LPG.',
+  12: '12% Slab: Butter, ghee, processed foods, mobile phones, business-class air tickets, and diagnostic kits.',
+  18: '18% Standard Slab: IT & SaaS services, freelance consulting, electronics, telecom, restaurants (non-luxury), and financial services.',
+  28: '28% Luxury & Sin Slab: Automobiles, aerated drinks, 5-star hotel stays, cement, and high-end consumer durables.',
+};
+
 export const GstCalculatorTool: React.FC = () => {
   const [amount, setAmount] = useState(10000);
   const [rate, setRate] = useState(18);
   const [mode, setMode] = useState<'exclusive' | 'inclusive'>('exclusive');
+  const [supplyType, setSupplyType] = useState<'intra' | 'inter'>('intra');
 
   const calc = useMemo(() => {
     const safeAmt = Math.max(0, amount);
@@ -191,6 +201,11 @@ export const GstCalculatorTool: React.FC = () => {
     return { netPrice, gstAmount, grossTotal, halfGst };
   }, [amount, rate, mode]);
 
+  const taxCopySummary =
+    supplyType === 'intra'
+      ? `Base Price: ₹${calc.netPrice.toFixed(2)} | Total GST (${rate}% Intra-State): ₹${calc.gstAmount.toFixed(2)} (CGST ${(rate / 2).toFixed(2)}%: ₹${calc.halfGst.toFixed(2)} + SGST ${(rate / 2).toFixed(2)}%: ₹${calc.halfGst.toFixed(2)}) | Final Invoice Total: ₹${calc.grossTotal.toFixed(2)}`
+      : `Base Price: ₹${calc.netPrice.toFixed(2)} | Total IGST (${rate}% Inter-State): ₹${calc.gstAmount.toFixed(2)} | Final Invoice Total: ₹${calc.grossTotal.toFixed(2)}`;
+
   return (
     <div>
       <WorkspaceToolbar
@@ -198,46 +213,87 @@ export const GstCalculatorTool: React.FC = () => {
           setAmount(25000);
           setRate(18);
           setMode('inclusive');
+          setSupplyType('intra');
         }}
         onClear={() => {
           setAmount(1000);
           setRate(18);
           setMode('exclusive');
+          setSupplyType('intra');
         }}
-        copyText={`Base Price: ${calc.netPrice.toFixed(2)} | Total GST (${rate}%): ${calc.gstAmount.toFixed(2)} (CGST: ${calc.halfGst.toFixed(2)}, SGST: ${calc.halfGst.toFixed(2)}) | Final Total: ${calc.grossTotal.toFixed(2)}`}
-        copyLabel="Copy GST Breakdown"
+        copyText={taxCopySummary}
+        copyLabel="Copy GST Invoice Summary"
       />
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <div className="lg:col-span-7 space-y-4">
-          <div className="flex items-center gap-2 p-1 rounded-lg bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-            <button
-              type="button"
-              onClick={() => setMode('exclusive')}
-              className={`flex-1 py-2 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
-                mode === 'exclusive'
-                  ? 'bg-white dark:bg-slate-800 text-blue-600 dark:text-blue-400 shadow-xs'
-                  : 'text-slate-600 dark:text-slate-400'
-              }`}
-            >
-              GST Exclusive (Add GST to Base)
-            </button>
-            <button
-              type="button"
-              onClick={() => setMode('inclusive')}
-              className={`flex-1 py-2 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
-                mode === 'inclusive'
-                  ? 'bg-white dark:bg-slate-800 text-blue-600 dark:text-blue-400 shadow-xs'
-                  : 'text-slate-600 dark:text-slate-400'
-              }`}
-            >
-              GST Inclusive (Extract GST from Total)
-            </button>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <span className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                Tax Calculation Mode
+              </span>
+              <div className="flex items-center gap-1 p-1 rounded-lg bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+                <button
+                  type="button"
+                  onClick={() => setMode('exclusive')}
+                  className={`flex-1 py-1.5 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
+                    mode === 'exclusive'
+                      ? 'bg-white dark:bg-slate-800 text-blue-600 dark:text-blue-400 shadow-xs'
+                      : 'text-slate-600 dark:text-slate-400'
+                  }`}
+                >
+                  Add GST (Exclusive)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setMode('inclusive')}
+                  className={`flex-1 py-1.5 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
+                    mode === 'inclusive'
+                      ? 'bg-white dark:bg-slate-800 text-blue-600 dark:text-blue-400 shadow-xs'
+                      : 'text-slate-600 dark:text-slate-400'
+                  }`}
+                >
+                  Remove GST (Inclusive)
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <span className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                Supply Type (Place of Supply)
+              </span>
+              <div className="flex items-center gap-1 p-1 rounded-lg bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+                <button
+                  type="button"
+                  onClick={() => setSupplyType('intra')}
+                  className={`flex-1 py-1.5 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
+                    supplyType === 'intra'
+                      ? 'bg-white dark:bg-slate-800 text-blue-600 dark:text-blue-400 shadow-xs'
+                      : 'text-slate-600 dark:text-slate-400'
+                  }`}
+                >
+                  Intra-State (CGST+SGST)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSupplyType('inter')}
+                  className={`flex-1 py-1.5 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
+                    supplyType === 'inter'
+                      ? 'bg-white dark:bg-slate-800 text-blue-600 dark:text-blue-400 shadow-xs'
+                      : 'text-slate-600 dark:text-slate-400'
+                  }`}
+                >
+                  Inter-State (IGST)
+                </button>
+              </div>
+            </div>
           </div>
 
           <div>
             <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-              {mode === 'exclusive' ? 'Base Amount (Excluding GST)' : 'Gross Invoice Amount (Including GST)'}
+              {mode === 'exclusive'
+                ? 'Base Amount in ₹ (Excluding GST)'
+                : 'Gross Invoice Amount in ₹ (Including GST)'}
             </label>
             <input
               type="number"
@@ -251,10 +307,10 @@ export const GstCalculatorTool: React.FC = () => {
 
           <div>
             <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-              Select GST Slab (%) or Enter Custom Rate
+              Select Indian GST Slab (%) or Enter Custom Rate
             </label>
             <div className="flex flex-wrap items-center gap-2">
-              {[3, 5, 12, 18, 28].map((slab) => (
+              {[0, 3, 5, 12, 18, 28].map((slab) => (
                 <button
                   key={slab}
                   type="button"
@@ -275,43 +331,79 @@ export const GstCalculatorTool: React.FC = () => {
                 step="any"
                 value={rate}
                 onChange={(e) => setRate(Number(e.target.value) || 0)}
+                aria-label="Custom GST rate percentage"
                 className="w-24 px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs font-mono tabular-nums"
               />
             </div>
+            {GST_SLAB_NOTES[rate] && (
+              <p className="mt-2 text-xs text-slate-600 dark:text-slate-400">
+                {GST_SLAB_NOTES[rate]}
+              </p>
+            )}
           </div>
         </div>
 
         <div className="lg:col-span-5 p-5 rounded-lg bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 space-y-3 font-mono tabular-nums">
           <div className="pb-3 border-b border-slate-200 dark:border-slate-800">
-            <div className="text-xs font-sans text-slate-500">Gross Invoice Amount (Incl. GST)</div>
+            <div className="text-xs font-sans text-slate-500">
+              Gross Invoice Total (Incl. GST)
+            </div>
             <div className="text-3xl font-bold text-slate-900 dark:text-white mt-0.5">
-              {calc.grossTotal.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              ₹{calc.grossTotal.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
             </div>
           </div>
 
           <div className="flex justify-between text-xs">
-            <span className="font-sans text-slate-500">Net Base Price (Excl. GST):</span>
+            <span className="font-sans text-slate-500">Net Taxable Base Price:</span>
             <span className="font-semibold text-slate-900 dark:text-white">
-              {calc.netPrice.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              ₹{calc.netPrice.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
             </span>
           </div>
 
           <div className="flex justify-between text-xs">
-            <span className="font-sans text-slate-500">Total GST ({rate}%):</span>
+            <span className="font-sans text-slate-500">
+              Total GST ({rate}% {supplyType === 'intra' ? 'Intra-State' : 'Inter-State'}):
+            </span>
             <span className="font-semibold text-blue-600 dark:text-blue-400">
-              {calc.gstAmount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              ₹{calc.gstAmount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
             </span>
           </div>
 
-          <div className="flex justify-between text-xs text-slate-600 dark:text-slate-400 pt-1">
-            <span className="font-sans">CGST ({(rate / 2).toFixed(2)}%):</span>
-            <span>{calc.halfGst.toFixed(2)}</span>
-          </div>
-
-          <div className="flex justify-between text-xs text-slate-600 dark:text-slate-400">
-            <span className="font-sans">SGST ({(rate / 2).toFixed(2)}%):</span>
-            <span>{calc.halfGst.toFixed(2)}</span>
-          </div>
+          {supplyType === 'intra' ? (
+            <div className="p-3 rounded-lg bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-1.5 text-xs">
+              <div className="font-sans font-semibold text-slate-700 dark:text-slate-300">
+                Intra-State 50/50 Split (Same State):
+              </div>
+              <div className="flex justify-between text-slate-600 dark:text-slate-400">
+                <span className="font-sans">Central GST — CGST ({(rate / 2).toFixed(2)}%):</span>
+                <span className="font-semibold text-slate-900 dark:text-white">
+                  ₹{calc.halfGst.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                </span>
+              </div>
+              <div className="flex justify-between text-slate-600 dark:text-slate-400">
+                <span className="font-sans">State GST — SGST ({(rate / 2).toFixed(2)}%):</span>
+                <span className="font-semibold text-slate-900 dark:text-white">
+                  ₹{calc.halfGst.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                </span>
+              </div>
+            </div>
+          ) : (
+            <div className="p-3 rounded-lg bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-1.5 text-xs">
+              <div className="font-sans font-semibold text-slate-700 dark:text-slate-300">
+                Inter-State Supply (Across States):
+              </div>
+              <div className="flex justify-between text-slate-600 dark:text-slate-400">
+                <span className="font-sans">Integrated GST — IGST ({rate.toFixed(2)}%):</span>
+                <span className="font-semibold text-slate-900 dark:text-white">
+                  ₹{calc.gstAmount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                </span>
+              </div>
+              <div className="flex justify-between text-slate-400 text-[11px]">
+                <span className="font-sans">CGST / SGST:</span>
+                <span>₹0.00</span>
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </div>
@@ -1426,3 +1518,662 @@ export const FreelanceHourlyRateCalculatorTool: React.FC = () => {
     </div>
   );
 };
+
+// 31. Loan EMI Calculator (/emi-calculator)
+export const EmiCalculatorTool: React.FC = () => {
+  const [loanAmount, setLoanAmount] = useState(1500000);
+  const [interestRate, setInterestRate] = useState(8.75);
+  const [tenureValue, setTenureValue] = useState(15);
+  const [tenureUnit, setTenureUnit] = useState<'years' | 'months'>('years');
+
+  const calc = useMemo(() => {
+    const P = Math.max(0, loanAmount);
+    const annualRate = Math.max(0, interestRate);
+    const n = Math.max(
+      1,
+      Math.round(tenureUnit === 'years' ? tenureValue * 12 : tenureValue)
+    );
+    const r = annualRate / 12 / 100;
+
+    let emi = 0;
+    if (r === 0) {
+      emi = P / n;
+    } else {
+      const factor = Math.pow(1 + r, n);
+      emi = (P * r * factor) / (factor - 1);
+    }
+
+    const totalPayable = emi * n;
+    const totalInterest = Math.max(0, totalPayable - P);
+    const principalSharePct = totalPayable > 0 ? (P / totalPayable) * 100 : 100;
+    const interestSharePct = totalPayable > 0 ? (totalInterest / totalPayable) * 100 : 0;
+
+    return {
+      P,
+      n,
+      emi,
+      totalPayable,
+      totalInterest,
+      principalSharePct,
+      interestSharePct,
+    };
+  }, [loanAmount, interestRate, tenureValue, tenureUnit]);
+
+  return (
+    <div>
+      <WorkspaceToolbar
+        onLoadSample={() => {
+          setLoanAmount(2500000);
+          setInterestRate(8.5);
+          setTenureValue(20);
+          setTenureUnit('years');
+        }}
+        onClear={() => {
+          setLoanAmount(500000);
+          setInterestRate(9.0);
+          setTenureValue(5);
+          setTenureUnit('years');
+        }}
+        copyText={`Monthly EMI: ${Math.round(calc.emi).toLocaleString()} | Principal: ${calc.P.toLocaleString()} | Total Interest: ${Math.round(calc.totalInterest).toLocaleString()} | Total Payable (${calc.n} months): ${Math.round(calc.totalPayable).toLocaleString()}`}
+        copyLabel="Copy EMI Summary"
+      />
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div className="lg:col-span-7 space-y-4">
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+              Loan Principal Amount
+            </label>
+            <input
+              type="number"
+              min={0}
+              step="10000"
+              value={loanAmount}
+              onChange={(e) => setLoanAmount(Number(e.target.value) || 0)}
+              className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm font-mono tabular-nums"
+            />
+            <div className="flex flex-wrap gap-1.5 mt-2">
+              {[100000, 500000, 1500000, 3000000, 5000000].map((preset) => (
+                <button
+                  key={preset}
+                  type="button"
+                  onClick={() => setLoanAmount(preset)}
+                  className={`px-2.5 py-1 text-xs font-mono rounded border cursor-pointer ${
+                    loanAmount === preset
+                      ? 'bg-blue-600 text-white border-blue-600'
+                      : 'bg-slate-50 dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400'
+                  }`}
+                >
+                  {preset >= 100000 ? `${preset / 100000}L` : preset.toLocaleString()}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                Annual Interest Rate (% p.a.)
+              </label>
+              <input
+                type="number"
+                min={0}
+                max={50}
+                step="0.05"
+                value={interestRate}
+                onChange={(e) => setInterestRate(Number(e.target.value) || 0)}
+                className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm font-mono tabular-nums"
+              />
+            </div>
+
+            <div>
+              <div className="flex items-center justify-between mb-1">
+                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  Loan Tenure ({tenureUnit === 'years' ? 'Years' : 'Months'})
+                </label>
+                <div className="inline-flex rounded border border-slate-200 dark:border-slate-800 overflow-hidden text-[11px] font-semibold">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (tenureUnit === 'months') {
+                        setTenureValue(Math.max(1, Math.round(tenureValue / 12)));
+                        setTenureUnit('years');
+                      }
+                    }}
+                    className={`px-2 py-0.5 cursor-pointer ${
+                      tenureUnit === 'years'
+                        ? 'bg-blue-600 text-white'
+                        : 'bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-400'
+                    }`}
+                  >
+                    Yr
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (tenureUnit === 'years') {
+                        setTenureValue(tenureValue * 12);
+                        setTenureUnit('months');
+                      }
+                    }}
+                    className={`px-2 py-0.5 cursor-pointer ${
+                      tenureUnit === 'months'
+                        ? 'bg-blue-600 text-white'
+                        : 'bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-400'
+                    }`}
+                  >
+                    Mo
+                  </button>
+                </div>
+              </div>
+              <input
+                type="number"
+                min={1}
+                max={tenureUnit === 'years' ? 40 : 480}
+                value={tenureValue}
+                onChange={(e) => setTenureValue(Math.max(1, Number(e.target.value) || 1))}
+                className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm font-mono tabular-nums"
+              />
+            </div>
+          </div>
+
+          <div className="p-3.5 rounded-lg bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800">
+            <div className="flex justify-between text-xs font-medium mb-1.5">
+              <span className="text-blue-600 dark:text-blue-400">
+                Principal ({calc.principalSharePct.toFixed(1)}%)
+              </span>
+              <span className="text-amber-600 dark:text-amber-400">
+                Interest ({calc.interestSharePct.toFixed(1)}%)
+              </span>
+            </div>
+            <div className="w-full h-2.5 rounded-full bg-amber-500/80 overflow-hidden flex">
+              <div
+                className="h-full bg-blue-600 transition-all"
+                style={{ width: `${Math.min(100, Math.max(0, calc.principalSharePct))}%` }}
+              />
+            </div>
+          </div>
+        </div>
+
+        <div className="lg:col-span-5 p-5 rounded-lg bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 space-y-3 font-mono tabular-nums">
+          <div className="pb-3 border-b border-slate-200 dark:border-slate-800">
+            <div className="text-xs font-sans text-slate-500">Monthly Loan EMI</div>
+            <div className="text-3xl font-bold text-blue-600 dark:text-blue-400 mt-0.5">
+              {Math.round(calc.emi).toLocaleString()}
+              <span className="text-xs font-normal text-slate-500 ml-1">/ month</span>
+            </div>
+          </div>
+
+          <div className="flex justify-between text-xs">
+            <span className="font-sans text-slate-500">Principal Loan Amount:</span>
+            <span className="font-semibold text-slate-900 dark:text-white">
+              {Math.round(calc.P).toLocaleString()}
+            </span>
+          </div>
+          <div className="flex justify-between text-xs">
+            <span className="font-sans text-slate-500">Total Interest Payable:</span>
+            <span className="font-semibold text-amber-600 dark:text-amber-400">
+              +{Math.round(calc.totalInterest).toLocaleString()}
+            </span>
+          </div>
+          <div className="flex justify-between text-xs pt-2 border-t border-slate-200 dark:border-slate-800">
+            <span className="font-sans font-semibold text-slate-700 dark:text-slate-300">
+              Total Payment ({calc.n} Months):
+            </span>
+            <span className="font-bold text-slate-900 dark:text-white">
+              {Math.round(calc.totalPayable).toLocaleString()}
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// 32. SIP Return Calculator (/sip-calculator)
+export const SipCalculatorTool: React.FC = () => {
+  const [monthlyInvestment, setMonthlyInvestment] = useState(10000);
+  const [expectedReturnRate, setExpectedReturnRate] = useState(12);
+  const [timePeriodYears, setTimePeriodYears] = useState(10);
+
+  const calc = useMemo(() => {
+    const P = Math.max(0, monthlyInvestment);
+    const annualRate = Math.max(0, expectedReturnRate);
+    const years = Math.max(1, timePeriodYears);
+    const n = Math.round(years * 12);
+    const i = annualRate / 12 / 100;
+
+    const investedAmount = P * n;
+    let totalValue = 0;
+    if (i === 0) {
+      totalValue = investedAmount;
+    } else {
+      totalValue = P * ((Math.pow(1 + i, n) - 1) / i) * (1 + i);
+    }
+    const estReturns = Math.max(0, totalValue - investedAmount);
+    const wealthMultiple = investedAmount > 0 ? totalValue / investedAmount : 1;
+    const investedPct = totalValue > 0 ? (investedAmount / totalValue) * 100 : 100;
+    const returnsPct = totalValue > 0 ? (estReturns / totalValue) * 100 : 0;
+
+    return {
+      investedAmount,
+      estReturns,
+      totalValue,
+      n,
+      wealthMultiple,
+      investedPct,
+      returnsPct,
+    };
+  }, [monthlyInvestment, expectedReturnRate, timePeriodYears]);
+
+  return (
+    <div>
+      <WorkspaceToolbar
+        onLoadSample={() => {
+          setMonthlyInvestment(25000);
+          setExpectedReturnRate(14);
+          setTimePeriodYears(15);
+        }}
+        onClear={() => {
+          setMonthlyInvestment(5000);
+          setExpectedReturnRate(12);
+          setTimePeriodYears(10);
+        }}
+        copyText={`Monthly SIP: ${monthlyInvestment.toLocaleString()} for ${timePeriodYears} yrs @ ${expectedReturnRate}% | Invested: ${Math.round(calc.investedAmount).toLocaleString()} | Est. Returns: +${Math.round(calc.estReturns).toLocaleString()} | Maturity Value: ${Math.round(calc.totalValue).toLocaleString()}`}
+        copyLabel="Copy SIP Projection"
+      />
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div className="lg:col-span-7 space-y-4">
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+              Monthly SIP Investment Amount
+            </label>
+            <input
+              type="number"
+              min={100}
+              step="500"
+              value={monthlyInvestment}
+              onChange={(e) => setMonthlyInvestment(Number(e.target.value) || 0)}
+              className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm font-mono tabular-nums"
+            />
+            <div className="flex flex-wrap gap-1.5 mt-2">
+              {[2500, 5000, 10000, 25000, 50000].map((amt) => (
+                <button
+                  key={amt}
+                  type="button"
+                  onClick={() => setMonthlyInvestment(amt)}
+                  className={`px-2.5 py-1 text-xs font-mono rounded border cursor-pointer ${
+                    monthlyInvestment === amt
+                      ? 'bg-blue-600 text-white border-blue-600'
+                      : 'bg-slate-50 dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400'
+                  }`}
+                >
+                  {amt.toLocaleString()}/mo
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                Expected Annual Return Rate (% p.a.)
+              </label>
+              <input
+                type="number"
+                min={1}
+                max={40}
+                step="0.5"
+                value={expectedReturnRate}
+                onChange={(e) => setExpectedReturnRate(Number(e.target.value) || 0)}
+                className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm font-mono tabular-nums"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                Investment Duration (Years)
+              </label>
+              <input
+                type="number"
+                min={1}
+                max={50}
+                value={timePeriodYears}
+                onChange={(e) => setTimePeriodYears(Math.max(1, Number(e.target.value) || 1))}
+                className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm font-mono tabular-nums"
+              />
+            </div>
+          </div>
+
+          <div className="p-3.5 rounded-lg bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800">
+            <div className="flex justify-between text-xs font-medium mb-1.5">
+              <span className="text-slate-700 dark:text-slate-300">
+                Invested Capital ({calc.investedPct.toFixed(1)}%)
+              </span>
+              <span className="text-emerald-600 dark:text-emerald-400">
+                Compounded Gains ({calc.returnsPct.toFixed(1)}%)
+              </span>
+            </div>
+            <div className="w-full h-2.5 rounded-full bg-emerald-500 overflow-hidden flex">
+              <div
+                className="h-full bg-blue-600 transition-all"
+                style={{ width: `${Math.min(100, Math.max(0, calc.investedPct))}%` }}
+              />
+            </div>
+          </div>
+        </div>
+
+        <div className="lg:col-span-5 p-5 rounded-lg bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 space-y-3 font-mono tabular-nums">
+          <div className="pb-3 border-b border-slate-200 dark:border-slate-800">
+            <div className="text-xs font-sans text-slate-500">Estimated Total Maturity Value</div>
+            <div className="text-3xl font-bold text-emerald-600 dark:text-emerald-400 mt-0.5">
+              {Math.round(calc.totalValue).toLocaleString()}
+            </div>
+            <div className="text-xs font-sans text-slate-500 mt-1">
+              {calc.wealthMultiple.toFixed(2)}x of total invested capital over {calc.n} installments
+            </div>
+          </div>
+
+          <div className="flex justify-between text-xs">
+            <span className="font-sans text-slate-500">Total Invested Amount:</span>
+            <span className="font-semibold text-slate-900 dark:text-white">
+              {Math.round(calc.investedAmount).toLocaleString()}
+            </span>
+          </div>
+          <div className="flex justify-between text-xs">
+            <span className="font-sans text-slate-500">Estimated Wealth Gained:</span>
+            <span className="font-semibold text-emerald-600 dark:text-emerald-400">
+              +{Math.round(calc.estReturns).toLocaleString()}
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// 33. Compound Interest Calculator (/compound-interest-calculator)
+export const CompoundInterestCalculatorTool: React.FC = () => {
+  const [principal, setPrincipal] = useState(100000);
+  const [rate, setRate] = useState(9.5);
+  const [years, setYears] = useState(5);
+  const [frequency, setFrequency] = useState<number>(4); // 1=Yearly, 2=Half-Yearly, 4=Quarterly, 12=Monthly, 365=Daily
+
+  const calc = useMemo(() => {
+    const P = Math.max(0, principal);
+    const r = Math.max(0, rate) / 100;
+    const t = Math.max(0, years);
+    const n = Math.max(1, frequency);
+
+    const amount = P * Math.pow(1 + r / n, n * t);
+    const compoundInterest = Math.max(0, amount - P);
+    const simpleInterest = P * r * t;
+    const extraFromCompounding = Math.max(0, compoundInterest - simpleInterest);
+    const effectiveAnnualRate = (Math.pow(1 + r / n, n) - 1) * 100;
+
+    return {
+      P,
+      amount,
+      compoundInterest,
+      simpleInterest,
+      extraFromCompounding,
+      effectiveAnnualRate,
+    };
+  }, [principal, rate, years, frequency]);
+
+  return (
+    <div>
+      <WorkspaceToolbar
+        onLoadSample={() => {
+          setPrincipal(250000);
+          setRate(10.5);
+          setYears(10);
+          setFrequency(4);
+        }}
+        onClear={() => {
+          setPrincipal(100000);
+          setRate(8);
+          setYears(5);
+          setFrequency(1);
+        }}
+        copyText={`Principal: ${calc.P.toLocaleString()} | Compound Interest: +${calc.compoundInterest.toFixed(2)} | Maturity Amount: ${calc.amount.toFixed(2)} (Effective Annual Yield: ${calc.effectiveAnnualRate.toFixed(2)}%)`}
+        copyLabel="Copy Compound Interest"
+      />
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+              Principal Amount (P)
+            </label>
+            <input
+              type="number"
+              min={0}
+              step="5000"
+              value={principal}
+              onChange={(e) => setPrincipal(Number(e.target.value) || 0)}
+              className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm font-mono tabular-nums"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+              Annual Interest Rate (% p.a.)
+            </label>
+            <input
+              type="number"
+              min={0}
+              max={100}
+              step="0.25"
+              value={rate}
+              onChange={(e) => setRate(Number(e.target.value) || 0)}
+              className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm font-mono tabular-nums"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+              Time Period (Years)
+            </label>
+            <input
+              type="number"
+              min={0.5}
+              max={100}
+              step="0.5"
+              value={years}
+              onChange={(e) => setYears(Number(e.target.value) || 0)}
+              className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm font-mono tabular-nums"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+              Compounding Frequency
+            </label>
+            <select
+              value={frequency}
+              onChange={(e) => setFrequency(Number(e.target.value))}
+              className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm font-medium"
+            >
+              <option value={1}>Yearly (1x / yr)</option>
+              <option value={2}>Half-Yearly (2x / yr)</option>
+              <option value={4}>Quarterly (4x / yr — Standard FD)</option>
+              <option value={12}>Monthly (12x / yr)</option>
+              <option value={365}>Daily (365x / yr)</option>
+            </select>
+          </div>
+        </div>
+
+        <div className="lg:col-span-5 p-5 rounded-lg bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 space-y-3 font-mono tabular-nums">
+          <div className="pb-3 border-b border-slate-200 dark:border-slate-800">
+            <div className="text-xs font-sans text-slate-500">Final Maturity Value (A)</div>
+            <div className="text-3xl font-bold text-blue-600 dark:text-blue-400 mt-0.5">
+              {calc.amount.toLocaleString(undefined, { maximumFractionDigits: 2 })}
+            </div>
+          </div>
+
+          <div className="flex justify-between text-xs">
+            <span className="font-sans text-slate-500">Total Compound Interest:</span>
+            <span className="font-semibold text-emerald-600 dark:text-emerald-400">
+              +{calc.compoundInterest.toLocaleString(undefined, { maximumFractionDigits: 2 })}
+            </span>
+          </div>
+          <div className="flex justify-between text-xs">
+            <span className="font-sans text-slate-500">Bonus Over Simple Interest:</span>
+            <span className="text-blue-600 dark:text-blue-400">
+              +{calc.extraFromCompounding.toLocaleString(undefined, { maximumFractionDigits: 2 })}
+            </span>
+          </div>
+          <div className="flex justify-between text-xs">
+            <span className="font-sans text-slate-500">Effective Annual Yield (APY):</span>
+            <span className="font-semibold text-slate-900 dark:text-white">
+              {calc.effectiveAnnualRate.toFixed(2)}%
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// 34. Simple Interest Calculator (/simple-interest-calculator)
+export const SimpleInterestCalculatorTool: React.FC = () => {
+  const [principal, setPrincipal] = useState(50000);
+  const [rate, setRate] = useState(8.5);
+  const [duration, setDuration] = useState(3);
+  const [durationUnit, setDurationUnit] = useState<'years' | 'months' | 'days'>('years');
+
+  const calc = useMemo(() => {
+    const P = Math.max(0, principal);
+    const R = Math.max(0, rate);
+    const rawT = Math.max(0, duration);
+    const timeInYears =
+      durationUnit === 'years'
+        ? rawT
+        : durationUnit === 'months'
+          ? rawT / 12
+          : rawT / 365;
+
+    const simpleInterest = (P * R * timeInYears) / 100;
+    const totalAmount = P + simpleInterest;
+    const monthlyInterest = timeInYears > 0 ? simpleInterest / (timeInYears * 12) : 0;
+
+    return {
+      P,
+      R,
+      timeInYears,
+      simpleInterest,
+      totalAmount,
+      monthlyInterest,
+    };
+  }, [principal, rate, duration, durationUnit]);
+
+  return (
+    <div>
+      <WorkspaceToolbar
+        onLoadSample={() => {
+          setPrincipal(120000);
+          setRate(9.25);
+          setDuration(4);
+          setDurationUnit('years');
+        }}
+        onClear={() => {
+          setPrincipal(50000);
+          setRate(8);
+          setDuration(2);
+          setDurationUnit('years');
+        }}
+        copyText={`Principal: ${calc.P.toLocaleString()} | Simple Interest (${rate}% for ${duration} ${durationUnit}): +${calc.simpleInterest.toFixed(2)} | Total Maturity Amount: ${calc.totalAmount.toFixed(2)}`}
+        copyLabel="Copy Simple Interest"
+      />
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+              Principal Amount (P)
+            </label>
+            <input
+              type="number"
+              min={0}
+              step="1000"
+              value={principal}
+              onChange={(e) => setPrincipal(Number(e.target.value) || 0)}
+              className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm font-mono tabular-nums"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+              Annual Interest Rate (R % p.a.)
+            </label>
+            <input
+              type="number"
+              min={0}
+              max={100}
+              step="0.25"
+              value={rate}
+              onChange={(e) => setRate(Number(e.target.value) || 0)}
+              className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm font-mono tabular-nums"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+              Time Period (T)
+            </label>
+            <input
+              type="number"
+              min={0}
+              step="any"
+              value={duration}
+              onChange={(e) => setDuration(Number(e.target.value) || 0)}
+              className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm font-mono tabular-nums"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+              Time Unit
+            </label>
+            <select
+              value={durationUnit}
+              onChange={(e) => setDurationUnit(e.target.value as 'years' | 'months' | 'days')}
+              className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm font-medium"
+            >
+              <option value="years">Years</option>
+              <option value="months">Months (T / 12)</option>
+              <option value="days">Days (T / 365)</option>
+            </select>
+          </div>
+        </div>
+
+        <div className="lg:col-span-5 p-5 rounded-lg bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 space-y-3 font-mono tabular-nums">
+          <div className="pb-3 border-b border-slate-200 dark:border-slate-800">
+            <div className="text-xs font-sans text-slate-500">Total Simple Interest (P × R × T ÷ 100)</div>
+            <div className="text-3xl font-bold text-emerald-600 dark:text-emerald-400 mt-0.5">
+              +{calc.simpleInterest.toLocaleString(undefined, { maximumFractionDigits: 2 })}
+            </div>
+          </div>
+
+          <div className="flex justify-between text-xs">
+            <span className="font-sans text-slate-500">Principal Amount:</span>
+            <span className="font-semibold text-slate-900 dark:text-white">
+              {calc.P.toLocaleString(undefined, { maximumFractionDigits: 2 })}
+            </span>
+          </div>
+          <div className="flex justify-between text-xs">
+            <span className="font-sans text-slate-500">Average Monthly Interest:</span>
+            <span>{calc.monthlyInterest.toLocaleString(undefined, { maximumFractionDigits: 2 })} / mo</span>
+          </div>
+          <div className="flex justify-between text-xs pt-2 border-t border-slate-200 dark:border-slate-800">
+            <span className="font-sans font-semibold text-slate-700 dark:text-slate-300">
+              Total Final Amount (P + SI):
+            </span>
+            <span className="font-bold text-blue-600 dark:text-blue-400">
+              {calc.totalAmount.toLocaleString(undefined, { maximumFractionDigits: 2 })}
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+

@@ -1,10 +1,12 @@
-import React, { useState, useMemo } from 'react';
-import { WorkspaceToolbar, CopyButton } from '../ui/ToolActionToolbar';
+import React, { useState, useMemo, useRef } from 'react';
+import { Upload } from 'lucide-react';
+import { WorkspaceToolbar } from '../ui/ToolActionToolbar';
 
 // 1. Word, Character & Reading Time Counter (/word-character-counter)
 export const WordCharacterCounterTool: React.FC = () => {
   const [text, setText] = useState('');
   const [wpm, setWpm] = useState(200);
+  const [speakWpm, setSpeakWpm] = useState(140);
 
   const stats = useMemo(() => {
     const trimmed = text.trim();
@@ -19,16 +21,27 @@ export const WordCharacterCounterTool: React.FC = () => {
       : 0;
     const lines = text.length > 0 ? text.split(/\r\n|\r|\n/).length : 0;
 
-    const safeWpm = wpm > 0 ? wpm : 200;
-    const totalSeconds = Math.ceil((words / safeWpm) * 60);
-    const readMin = Math.floor(totalSeconds / 60);
-    const readSec = totalSeconds % 60;
+    const safeReadWpm = wpm > 0 ? wpm : 200;
+    const readSeconds = Math.ceil((words / safeReadWpm) * 60);
+    const readMin = Math.floor(readSeconds / 60);
+    const readSec = readSeconds % 60;
     const readingTimeStr =
       words === 0
         ? '0s'
         : readMin > 0
         ? `${readMin}m ${readSec}s`
         : `${readSec}s`;
+
+    const safeSpeakWpm = speakWpm > 0 ? speakWpm : 140;
+    const speakSeconds = Math.ceil((words / safeSpeakWpm) * 60);
+    const speakMin = Math.floor(speakSeconds / 60);
+    const speakSec = speakSeconds % 60;
+    const speakingTimeStr =
+      words === 0
+        ? '0s'
+        : speakMin > 0
+        ? `${speakMin}m ${speakSec}s`
+        : `${speakSec}s`;
 
     return {
       words,
@@ -38,16 +51,17 @@ export const WordCharacterCounterTool: React.FC = () => {
       paragraphs,
       lines,
       readingTimeStr,
+      speakingTimeStr,
     };
-  }, [text, wpm]);
+  }, [text, wpm, speakWpm]);
 
   const loadSample = () => {
     setText(
-      `UtilBox runs 100% locally inside your web browser. Every text transformation, social media caption preview, and financial calculation happens instantaneously on your device without sending data to external servers.\n\nWhether you are drafting long-form technical documentation, optimizing article meta descriptions, or preparing a video script, live word and character metrics help you hit exact editorial targets.`
+      `UtilBox runs 100% locally inside your web browser. Every text transformation, social media caption preview, and financial calculation happens instantaneously on your device without sending data to external servers.\n\nWhether you are drafting long-form technical documentation, optimizing article meta descriptions, or preparing a keynote speech, live word, character, reading time, and speaking time metrics help you hit exact editorial targets.`
     );
   };
 
-  const summaryReport = `Words: ${stats.words} | Characters: ${stats.charsWithSpaces} (No spaces: ${stats.charsWithoutSpaces}) | Sentences: ${stats.sentences} | Paragraphs: ${stats.paragraphs} | Lines: ${stats.lines} | Reading Time: ${stats.readingTimeStr}`;
+  const summaryReport = `Words: ${stats.words} | Characters: ${stats.charsWithSpaces} (No spaces: ${stats.charsWithoutSpaces}) | Sentences: ${stats.sentences} | Paragraphs: ${stats.paragraphs} | Lines: ${stats.lines} | Reading Time: ${stats.readingTimeStr} | Speaking Time: ${stats.speakingTimeStr}`;
 
   return (
     <div>
@@ -58,7 +72,7 @@ export const WordCharacterCounterTool: React.FC = () => {
         copyLabel="Copy Text & Stats"
       />
 
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 mb-5">
+      <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3 mb-5">
         <div className="p-3.5 rounded-lg bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800">
           <div className="text-xs text-slate-500 dark:text-slate-400">Words</div>
           <div className="text-2xl font-bold text-slate-900 dark:text-white tabular-nums mt-0.5">
@@ -95,25 +109,46 @@ export const WordCharacterCounterTool: React.FC = () => {
             {stats.readingTimeStr}
           </div>
         </div>
+        <div className="p-3.5 rounded-lg bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900/60">
+          <div className="text-xs text-emerald-700 dark:text-emerald-300">Speaking Time</div>
+          <div className="text-2xl font-bold text-emerald-700 dark:text-emerald-300 tabular-nums mt-0.5">
+            {stats.speakingTimeStr}
+          </div>
+        </div>
       </div>
 
-      <div className="flex items-center justify-between gap-4 mb-2">
+      <div className="flex flex-wrap items-center justify-between gap-4 mb-2">
         <label htmlFor="word-counter-input" className="text-xs font-semibold text-slate-700 dark:text-slate-300">
           Type or paste your text below
         </label>
-        <div className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-400">
-          <label htmlFor="wpm-speed">Reading speed (WPM):</label>
-          <select
-            id="wpm-speed"
-            value={wpm}
-            onChange={(e) => setWpm(Number(e.target.value))}
-            className="px-2 py-1 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs tabular-nums"
-          >
-            <option value={150}>150 WPM (Careful)</option>
-            <option value={200}>200 WPM (Average)</option>
-            <option value={250}>250 WPM (Fast)</option>
-            <option value={300}>300 WPM (Skimming)</option>
-          </select>
+        <div className="flex flex-wrap items-center gap-3 text-xs text-slate-600 dark:text-slate-400">
+          <div className="flex items-center gap-1.5">
+            <label htmlFor="wpm-speed">Reading speed:</label>
+            <select
+              id="wpm-speed"
+              value={wpm}
+              onChange={(e) => setWpm(Number(e.target.value))}
+              className="px-2 py-1 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs tabular-nums"
+            >
+              <option value={150}>150 WPM (Careful)</option>
+              <option value={200}>200 WPM (Average)</option>
+              <option value={250}>250 WPM (Fast)</option>
+              <option value={300}>300 WPM (Skimming)</option>
+            </select>
+          </div>
+          <div className="flex items-center gap-1.5">
+            <label htmlFor="speak-wpm-speed">Speaking speed:</label>
+            <select
+              id="speak-wpm-speed"
+              value={speakWpm}
+              onChange={(e) => setSpeakWpm(Number(e.target.value))}
+              className="px-2 py-1 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs tabular-nums"
+            >
+              <option value={120}>120 WPM (Keynote)</option>
+              <option value={140}>140 WPM (Conversational)</option>
+              <option value={165}>165 WPM (Energetic)</option>
+            </select>
+          </div>
         </div>
       </div>
 
@@ -130,119 +165,330 @@ export const WordCharacterCounterTool: React.FC = () => {
 };
 
 // 2. Remove Duplicate Lines Tool (/remove-duplicate-lines)
+function normalizeUrlForDedup(raw: string): string {
+  const trimmed = raw.trim();
+  if (!trimmed) return '';
+  try {
+    const withProto = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+    const u = new URL(withProto);
+    const host = u.hostname.toLowerCase().replace(/^www\./, '');
+    const pathname = u.pathname.replace(/\/+$/, '') || '';
+    const search = u.search;
+    return `${host}${pathname}${search}`;
+  } catch {
+    return trimmed
+      .toLowerCase()
+      .replace(/^https?:\/\//, '')
+      .replace(/^www\./, '')
+      .replace(/\/+$/, '');
+  }
+}
+
 export const RemoveDuplicateLinesTool: React.FC = () => {
   const [input, setInput] = useState('');
   const [caseSensitive, setCaseSensitive] = useState(false);
   const [trimLines, setTrimLines] = useState(true);
   const [removeEmpty, setRemoveEmpty] = useState(true);
+  const [sortAz, setSortAz] = useState(false);
+  const [keepPosition, setKeepPosition] = useState<'first' | 'last'>('first');
+  const [onlyShowDuplicates, setOnlyShowDuplicates] = useState(false);
+  const [urlDuplicateDetection, setUrlDuplicateDetection] = useState(false);
+  const [uploadedFileName, setUploadedFileName] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const content = typeof event.target?.result === 'string' ? event.target.result : '';
+      setInput(content);
+      setUploadedFileName(file.name);
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+  };
 
   const result = useMemo(() => {
     if (!input) {
-      return { output: '', originalCount: 0, uniqueCount: 0, removedCount: 0 };
+      return { output: '', originalCount: 0, uniqueCount: 0, removedCount: 0, duplicateItemsCount: 0 };
     }
     const rawLines = input.split(/\r\n|\r|\n/);
-    const seen = new Set<string>();
-    const uniqueLines: string[] = [];
-    let removedCount = 0;
 
-    for (const rawLine of rawLines) {
-      const line = trimLines ? rawLine.trim() : rawLine;
-      if (removeEmpty && line.length === 0) {
-        removedCount++;
+    const getKey = (line: string): string => {
+      if (urlDuplicateDetection) {
+        const normUrl = normalizeUrlForDedup(line);
+        return caseSensitive ? normUrl : normUrl.toLowerCase();
+      }
+      return caseSensitive ? line : line.toLowerCase();
+    };
+
+    const prepared: Array<{ line: string; key: string; isEmpty: boolean }> = rawLines.map(
+      (rawLine) => {
+        const line = trimLines ? rawLine.trim() : rawLine;
+        const isEmpty = line.length === 0;
+        return {
+          line,
+          key: isEmpty ? '__EMPTY__' : getKey(line),
+          isEmpty,
+        };
+      }
+    );
+
+    // Count frequencies of non-empty keys
+    const counts = new Map<string, number>();
+    let emptyRemoved = 0;
+
+    for (const item of prepared) {
+      if (item.isEmpty) {
+        if (removeEmpty) emptyRemoved++;
         continue;
       }
-      const key = caseSensitive ? line : line.toLowerCase();
-      if (!seen.has(key)) {
-        seen.add(key);
-        uniqueLines.push(line);
-      } else {
-        removedCount++;
-      }
+      counts.set(item.key, (counts.get(item.key) || 0) + 1);
     }
 
+    let outputLines: string[] = [];
+
+    if (onlyShowDuplicates) {
+      // Only output lines that appeared 2 or more times (once per duplicated key)
+      const emitted = new Set<string>();
+      const iterList = keepPosition === 'last' ? [...prepared].reverse() : prepared;
+      const collected: string[] = [];
+      for (const item of iterList) {
+        if (item.isEmpty) continue;
+        if ((counts.get(item.key) || 0) > 1 && !emitted.has(item.key)) {
+          emitted.add(item.key);
+          collected.push(item.line);
+        }
+      }
+      outputLines = keepPosition === 'last' ? collected.reverse() : collected;
+    } else if (keepPosition === 'first') {
+      const seen = new Set<string>();
+      for (const item of prepared) {
+        if (item.isEmpty) {
+          if (!removeEmpty) outputLines.push(item.line);
+          continue;
+        }
+        if (!seen.has(item.key)) {
+          seen.add(item.key);
+          outputLines.push(item.line);
+        }
+      }
+    } else {
+      // Keep Last occurrence
+      const seenFromEnd = new Set<string>();
+      const reversedOut: string[] = [];
+      for (let i = prepared.length - 1; i >= 0; i--) {
+        const item = prepared[i];
+        if (item.isEmpty) {
+          if (!removeEmpty) reversedOut.push(item.line);
+          continue;
+        }
+        if (!seenFromEnd.has(item.key)) {
+          seenFromEnd.add(item.key);
+          reversedOut.push(item.line);
+        }
+      }
+      outputLines = reversedOut.reverse();
+    }
+
+    if (sortAz) {
+      const collator = new Intl.Collator(undefined, { sensitivity: 'base', numeric: true });
+      outputLines = [...outputLines].sort((a, b) => collator.compare(a, b));
+    }
+
+    const totalUniqueKeys = counts.size;
+    const duplicateItemsCount = Array.from(counts.values()).filter((c) => c > 1).length;
+    const removedCount = Math.max(0, rawLines.length - totalUniqueKeys);
+
     return {
-      output: uniqueLines.join('\n'),
+      output: outputLines.join('\n'),
       originalCount: rawLines.length,
-      uniqueCount: uniqueLines.length,
-      removedCount,
+      uniqueCount: outputLines.length,
+      removedCount: onlyShowDuplicates ? rawLines.length - outputLines.length : removedCount + (removeEmpty ? 0 : -emptyRemoved),
+      duplicateItemsCount,
     };
-  }, [input, caseSensitive, trimLines, removeEmpty]);
+  }, [
+    input,
+    caseSensitive,
+    trimLines,
+    removeEmpty,
+    sortAz,
+    keepPosition,
+    onlyShowDuplicates,
+    urlDuplicateDetection,
+  ]);
 
   const loadSample = () => {
+    setUploadedFileName(null);
     setInput(
-      `apple@example.com\nbanana@example.com\nAPPLE@example.com\ncherry@example.com\nbanana@example.com\n\ndate@example.com\ncherry@example.com`
+      `https://utilbox.fsite.workers.dev/text-case-converter\nhttps://utilbox.fsite.workers.dev/text-case-converter/\nhttp://www.utilbox.fsite.workers.dev/TEXT-CASE-CONVERTER\napple@example.com\nbanana@example.com\nAPPLE@example.com\ncherry@example.com\nbanana@example.com`
     );
   };
 
   return (
     <div>
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept=".txt,.csv,text/plain,text/csv"
+        onChange={handleFileUpload}
+        className="hidden"
+      />
       <WorkspaceToolbar
         onLoadSample={loadSample}
-        onClear={() => setInput('')}
+        onClear={() => {
+          setInput('');
+          setUploadedFileName(null);
+        }}
         copyText={result.output}
-        copyLabel="Copy Unique Lines"
+        copyLabel={onlyShowDuplicates ? 'Copy Duplicate Lines' : 'Copy Unique Lines'}
+        extraActions={
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <Upload className="w-3.5 h-3.5" />
+            <span>{uploadedFileName ? `File: ${uploadedFileName}` : 'Upload .TXT / .CSV'}</span>
+          </button>
+        }
       />
 
-      <div className="flex flex-wrap items-center gap-5 mb-4 p-3 rounded-lg bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 text-xs">
-        <label className="inline-flex items-center gap-2 cursor-pointer text-slate-700 dark:text-slate-300">
-          <input
-            type="checkbox"
-            checked={caseSensitive}
-            onChange={(e) => setCaseSensitive(e.target.checked)}
-            className="rounded border-slate-300 text-blue-600 focus:ring-blue-500"
-          />
-          <span>Case-sensitive matching</span>
-        </label>
-        <label className="inline-flex items-center gap-2 cursor-pointer text-slate-700 dark:text-slate-300">
-          <input
-            type="checkbox"
-            checked={trimLines}
-            onChange={(e) => setTrimLines(e.target.checked)}
-            className="rounded border-slate-300 text-blue-600 focus:ring-blue-500"
-          />
-          <span>Trim leading & trailing whitespace</span>
-        </label>
-        <label className="inline-flex items-center gap-2 cursor-pointer text-slate-700 dark:text-slate-300">
-          <input
-            type="checkbox"
-            checked={removeEmpty}
-            onChange={(e) => setRemoveEmpty(e.target.checked)}
-            className="rounded border-slate-300 text-blue-600 focus:ring-blue-500"
-          />
-          <span>Remove empty lines</span>
-        </label>
+      <div className="p-3.5 rounded-lg bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 mb-4 space-y-3 text-xs">
+        <div className="flex flex-wrap items-center gap-4">
+          <label className="inline-flex items-center gap-2 cursor-pointer text-slate-700 dark:text-slate-300">
+            <input
+              type="checkbox"
+              checked={caseSensitive}
+              onChange={(e) => setCaseSensitive(e.target.checked)}
+              className="rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+            />
+            <span>Case-sensitive</span>
+          </label>
+          <label className="inline-flex items-center gap-2 cursor-pointer text-slate-700 dark:text-slate-300">
+            <input
+              type="checkbox"
+              checked={trimLines}
+              onChange={(e) => setTrimLines(e.target.checked)}
+              className="rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+            />
+            <span>Trim whitespace</span>
+          </label>
+          <label className="inline-flex items-center gap-2 cursor-pointer text-slate-700 dark:text-slate-300">
+            <input
+              type="checkbox"
+              checked={removeEmpty}
+              onChange={(e) => setRemoveEmpty(e.target.checked)}
+              className="rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+            />
+            <span>Remove empty lines</span>
+          </label>
+          <label className="inline-flex items-center gap-2 cursor-pointer text-slate-700 dark:text-slate-300">
+            <input
+              type="checkbox"
+              checked={sortAz}
+              onChange={(e) => setSortAz(e.target.checked)}
+              className="rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+            />
+            <span>Sort A–Z</span>
+          </label>
+          <label className="inline-flex items-center gap-2 cursor-pointer text-slate-700 dark:text-slate-300">
+            <input
+              type="checkbox"
+              checked={onlyShowDuplicates}
+              onChange={(e) => setOnlyShowDuplicates(e.target.checked)}
+              className="rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+            />
+            <span className="font-medium text-blue-700 dark:text-blue-400">
+              Only Show Duplicates
+            </span>
+          </label>
+          <label className="inline-flex items-center gap-2 cursor-pointer text-slate-700 dark:text-slate-300">
+            <input
+              type="checkbox"
+              checked={urlDuplicateDetection}
+              onChange={(e) => setUrlDuplicateDetection(e.target.checked)}
+              className="rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+            />
+            <span className="font-medium">
+              URL Duplicate Detection (normalize protocol, www &amp; trailing slash)
+            </span>
+          </label>
+        </div>
 
-        <div className="ml-auto flex items-center gap-3 text-slate-600 dark:text-slate-400 tabular-nums">
-          <span>Input: <strong className="text-slate-900 dark:text-white">{result.originalCount}</strong></span>
-          <span>·</span>
-          <span>Unique: <strong className="text-emerald-600 dark:text-emerald-400">{result.uniqueCount}</strong></span>
-          <span>·</span>
-          <span>Removed: <strong className="text-amber-600 dark:text-amber-400">{result.removedCount}</strong></span>
+        <div className="pt-2.5 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <span className="font-semibold text-slate-700 dark:text-slate-300">
+              Occurrence Retention:
+            </span>
+            <div className="inline-flex p-0.5 rounded-md bg-slate-200/80 dark:bg-slate-800">
+              <button
+                type="button"
+                onClick={() => setKeepPosition('first')}
+                className={`px-2.5 py-1 rounded text-xs font-medium cursor-pointer transition-colors ${
+                  keepPosition === 'first'
+                    ? 'bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-2xs'
+                    : 'text-slate-600 dark:text-slate-400'
+                }`}
+              >
+                Keep First
+              </button>
+              <button
+                type="button"
+                onClick={() => setKeepPosition('last')}
+                className={`px-2.5 py-1 rounded text-xs font-medium cursor-pointer transition-colors ${
+                  keepPosition === 'last'
+                    ? 'bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-2xs'
+                    : 'text-slate-600 dark:text-slate-400'
+                }`}
+              >
+                Keep Last
+              </button>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-3 text-slate-600 dark:text-slate-400 tabular-nums">
+            <span>
+              Input Lines: <strong className="text-slate-900 dark:text-white">{result.originalCount}</strong>
+            </span>
+            <span>·</span>
+            <span>
+              {onlyShowDuplicates ? 'Duplicated Keys:' : 'Output Lines:'}{' '}
+              <strong className="text-emerald-600 dark:text-emerald-400">{result.uniqueCount}</strong>
+            </span>
+            <span>·</span>
+            <span>
+              Removed: <strong className="text-amber-600 dark:text-amber-400">{Math.max(0, result.originalCount - result.uniqueCount)}</strong>
+            </span>
+          </div>
         </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <div>
           <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-            Original List (One item per line)
+            Original List (Paste text or upload .TXT / .CSV)
           </label>
           <textarea
             rows={10}
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder="Paste lines containing duplicates here..."
+            placeholder="Paste lines or URLs containing duplicates here..."
             className="w-full p-3.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-600"
           />
         </div>
         <div>
           <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-            Deduplicated Result (Order Preserved)
+            {onlyShowDuplicates
+              ? 'Extracted Duplicate Lines Only'
+              : `Deduplicated Output (${keepPosition === 'first' ? 'Kept First' : 'Kept Last'}${sortAz ? ', Sorted A–Z' : ''})`}
           </label>
           <textarea
             rows={10}
             readOnly
             value={result.output}
-            placeholder="Unique lines will appear here immediately..."
+            placeholder="Processed lines will appear here immediately..."
             className="w-full p-3.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-sm font-mono focus:outline-none"
           />
         </div>
@@ -362,9 +608,46 @@ export const RemoveExtraSpacesTool: React.FC = () => {
 };
 
 // 4. Text Case Converter (/text-case-converter)
-type CaseMode = 'UPPERCASE' | 'lowercase' | 'Title Case' | 'Sentence case' | 'camelCase' | 'snake_case' | 'kebab-case';
+type CaseMode =
+  | 'UPPERCASE'
+  | 'lowercase'
+  | 'Title Case'
+  | 'Sentence case'
+  | 'camelCase'
+  | 'PascalCase'
+  | 'snake_case'
+  | 'CONSTANT_CASE'
+  | 'kebab-case'
+  | 'InVeRsE CaSe'
+  | 'Alternating Case';
 
-const SMALL_WORDS = new Set(['a', 'an', 'and', 'as', 'at', 'but', 'by', 'for', 'in', 'nor', 'of', 'on', 'or', 'so', 'the', 'to', 'up', 'yet']);
+const SMALL_WORDS = new Set([
+  'a', 'an', 'and', 'as', 'at', 'but', 'by', 'for', 'in', 'nor', 'of', 'on', 'or', 'so', 'the', 'to', 'up', 'yet',
+]);
+
+function splitIntoWords(line: string): string[] {
+  return line
+    .trim()
+    .replace(/([a-z])([A-Z])/g, '$1 $2')
+    .replace(/([A-Z]+)([A-Z][a-z])/g, '$1 $2')
+    .replace(/[^a-zA-Z0-9\s_-]/g, ' ')
+    .split(/[\s_-]+/)
+    .filter(Boolean);
+}
+
+const CASE_EXPLANATIONS: Record<CaseMode, string> = {
+  UPPERCASE: 'Converts every letter to capital letters (A–Z). Ideal for acronyms, table headers, and warning banners.',
+  lowercase: 'Converts every character to lowercase letters (a–z). Useful for normalizing email addresses or tags.',
+  'Title Case': 'Capitalizes principal words while keeping minor articles, conjunctions, and prepositions (of, in, the, and) lowercase unless first or last.',
+  'Sentence case': 'Capitalizes only the first letter of each sentence (following a period, question mark, or exclamation point) and lowercases the rest.',
+  camelCase: 'Removes spaces and capitalizes the first letter of every word except the first word (e.g., userAccountStatus). Standard for JavaScript/TypeScript variables.',
+  PascalCase: 'Removes spaces and capitalizes the first letter of every word including the first word (e.g., UserAccountStatus). Standard for React components and TypeScript classes.',
+  snake_case: 'Lowercases all words and joins them with underscores (e.g., user_account_status). Standard for Python, SQL columns, and JSON keys.',
+  CONSTANT_CASE: 'Uppercases all words and joins them with underscores (e.g., USER_ACCOUNT_STATUS). Standard for environment variables and compile-time constants.',
+  'kebab-case': 'Lowercases all words and joins them with hyphens (e.g., user-account-status). Standard for CSS classes and SEO URL paths.',
+  'InVeRsE CaSe': 'Flips the existing casing of every character: uppercase letters become lowercase, and lowercase letters become uppercase.',
+  'Alternating Case': 'Alternates letter casing starting with lowercase then uppercase across alphabetic characters (e.g., aLtErNaTiNg cAsE).',
+};
 
 export const TextCaseConverterTool: React.FC = () => {
   const [input, setInput] = useState('');
@@ -397,16 +680,12 @@ export const TextCaseConverterTool: React.FC = () => {
       case 'Sentence case':
         return input
           .toLowerCase()
-          .replace(/(^\s*[a-z]|[.!?]\s+[a-z])/g, (match) => match.toUpperCase());
+          .replace(/(^\s*[a-z]|[.!?]\s+[a-z])/gm, (match) => match.toUpperCase());
       case 'camelCase':
         return input
           .split(/\r\n|\r|\n/)
           .map((line) => {
-            const words = line
-              .trim()
-              .replace(/[^a-zA-Z0-9\s_-]/g, '')
-              .split(/[\s_-]+/)
-              .filter(Boolean);
+            const words = splitIntoWords(line);
             return words
               .map((w, i) =>
                 i === 0
@@ -416,30 +695,54 @@ export const TextCaseConverterTool: React.FC = () => {
               .join('');
           })
           .join('\n');
+      case 'PascalCase':
+        return input
+          .split(/\r\n|\r|\n/)
+          .map((line) => {
+            const words = splitIntoWords(line);
+            return words
+              .map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
+              .join('');
+          })
+          .join('\n');
       case 'snake_case':
         return input
           .split(/\r\n|\r|\n/)
-          .map((line) =>
-            line
-              .trim()
-              .replace(/([a-z])([A-Z])/g, '$1_$2')
-              .replace(/[^a-zA-Z0-9]+/g, '_')
-              .replace(/^_+|_+$/g, '')
-              .toLowerCase()
-          )
+          .map((line) => splitIntoWords(line).map((w) => w.toLowerCase()).join('_'))
+          .join('\n');
+      case 'CONSTANT_CASE':
+        return input
+          .split(/\r\n|\r|\n/)
+          .map((line) => splitIntoWords(line).map((w) => w.toUpperCase()).join('_'))
           .join('\n');
       case 'kebab-case':
         return input
           .split(/\r\n|\r|\n/)
-          .map((line) =>
-            line
-              .trim()
-              .replace(/([a-z])([A-Z])/g, '$1-$2')
-              .replace(/[^a-zA-Z0-9]+/g, '-')
-              .replace(/^-+|-+$/g, '')
-              .toLowerCase()
-          )
+          .map((line) => splitIntoWords(line).map((w) => w.toLowerCase()).join('-'))
           .join('\n');
+      case 'InVeRsE CaSe':
+        return Array.from(input)
+          .map((ch) => {
+            const upper = ch.toUpperCase();
+            const lower = ch.toLowerCase();
+            if (ch === upper && ch !== lower) return lower;
+            if (ch === lower && ch !== upper) return upper;
+            return ch;
+          })
+          .join('');
+      case 'Alternating Case': {
+        let letterIdx = 0;
+        return Array.from(input)
+          .map((ch) => {
+            if (/[a-zA-Z]/.test(ch)) {
+              const res = letterIdx % 2 === 0 ? ch.toLowerCase() : ch.toUpperCase();
+              letterIdx++;
+              return res;
+            }
+            return ch;
+          })
+          .join('');
+      }
       default:
         return input;
     }
@@ -451,22 +754,28 @@ export const TextCaseConverterTool: React.FC = () => {
     'Title Case',
     'Sentence case',
     'camelCase',
+    'PascalCase',
     'snake_case',
+    'CONSTANT_CASE',
     'kebab-case',
+    'InVeRsE CaSe',
+    'Alternating Case',
   ];
 
   return (
     <div>
       <WorkspaceToolbar
         onLoadSample={() =>
-          setInput('how to build fast client side micro tools in modern typescript')
+          setInput(
+            'How to build fast client side micro tools in modern TypeScript.\nmax retry count and api timeout configuration'
+          )
         }
         onClear={() => setInput('')}
         copyText={converted}
         copyLabel={`Copy ${mode}`}
       />
 
-      <div className="flex flex-wrap items-center gap-1.5 mb-4 p-1.5 rounded-lg bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+      <div className="flex flex-wrap items-center gap-1.5 mb-3 p-1.5 rounded-lg bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
         {modes.map((m) => (
           <button
             key={m}
@@ -483,6 +792,11 @@ export const TextCaseConverterTool: React.FC = () => {
         ))}
       </div>
 
+      <div className="mb-4 px-3.5 py-2.5 rounded-lg bg-blue-50/70 dark:bg-blue-950/30 border border-blue-200/80 dark:border-blue-900/50 text-xs text-slate-700 dark:text-slate-300">
+        <strong className="text-blue-700 dark:text-blue-300">{mode}:</strong>{' '}
+        {CASE_EXPLANATIONS[mode]}
+      </div>
+
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <div>
           <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
@@ -492,7 +806,7 @@ export const TextCaseConverterTool: React.FC = () => {
             rows={8}
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder="Enter or paste text to convert case..."
+            placeholder="Enter or paste text, headings, or variable identifiers to convert case..."
             className="w-full p-3.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600"
           />
         </div>
@@ -1286,7 +1600,7 @@ export const RemoveSpecialCharactersTool: React.FC = () => {
             checked={removeEmojis}
             onChange={(e) => setRemoveEmojis(e.target.checked)}
           />
-          <span>Strip Emojis & Pictographs</span>
+          <span>Strip Emojis &amp; Pictographs</span>
         </label>
         <label className="inline-flex items-center gap-2 cursor-pointer text-slate-700 dark:text-slate-300">
           <input
@@ -1352,3 +1666,423 @@ export const RemoveSpecialCharactersTool: React.FC = () => {
     </div>
   );
 };
+
+// 11. Reverse Text Generator (/reverse-text)
+export const ReverseTextTool: React.FC = () => {
+  const [input, setInput] = useState('');
+  const [mode, setMode] = useState<'allChars' | 'wordOrder' | 'eachLineChars' | 'eachWordChars'>('allChars');
+
+  const output = useMemo(() => {
+    if (!input) return '';
+    switch (mode) {
+      case 'allChars':
+        return Array.from(input).reverse().join('');
+      case 'wordOrder':
+        return input
+          .split(/\r\n|\r|\n/)
+          .map((line) => line.trim().split(/\s+/).reverse().join(' '))
+          .join('\n');
+      case 'eachLineChars':
+        return input
+          .split(/\r\n|\r|\n/)
+          .map((line) => Array.from(line).reverse().join(''))
+          .join('\n');
+      case 'eachWordChars':
+        return input
+          .split(/\r\n|\r|\n/)
+          .map((line) =>
+            line
+              .split(/(\s+)/)
+              .map((token) => (/\s+/.test(token) ? token : Array.from(token).reverse().join('')))
+              .join('')
+          )
+          .join('\n');
+      default:
+        return input;
+    }
+  }, [input, mode]);
+
+  return (
+    <div>
+      <WorkspaceToolbar
+        onLoadSample={() =>
+          setInput('UtilBox runs 50 client-side browser tools instantly.\nZero server uploads required.')
+        }
+        onClear={() => setInput('')}
+        copyText={output}
+        copyLabel="Copy Reversed Text"
+      />
+
+      <div className="flex flex-wrap items-center gap-1.5 mb-4 p-1.5 rounded-lg bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+        {[
+          { id: 'allChars', label: 'Reverse Entire Text' },
+          { id: 'wordOrder', label: 'Reverse Word Order' },
+          { id: 'eachLineChars', label: 'Reverse Characters per Line' },
+          { id: 'eachWordChars', label: 'Flip Letters Inside Each Word' },
+        ].map((m) => (
+          <button
+            key={m.id}
+            type="button"
+            onClick={() => setMode(m.id as typeof mode)}
+            className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer ${
+              mode === m.id
+                ? 'bg-white dark:bg-slate-800 text-blue-600 dark:text-blue-400 shadow-xs font-semibold'
+                : 'text-slate-600 dark:text-slate-400'
+            }`}
+          >
+            {m.label}
+          </button>
+        ))}
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div>
+          <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+            Original Text
+          </label>
+          <textarea
+            rows={7}
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            placeholder="Type or paste text to reverse..."
+            className="w-full p-3.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600"
+          />
+        </div>
+        <div>
+          <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+            Reversed Output
+          </label>
+          <textarea
+            rows={7}
+            readOnly
+            value={output}
+            placeholder="Reversed text will appear here..."
+            className="w-full p-3.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 text-sm font-mono focus:outline-none"
+          />
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// 12. Text Repeater Online (/text-repeater)
+export const TextRepeaterTool: React.FC = () => {
+  const [text, setText] = useState('UtilBox ');
+  const [count, setCount] = useState(10);
+  const [delimiterMode, setDelimiterMode] = useState<'newline' | 'space' | 'comma' | 'none' | 'custom'>('newline');
+  const [customDelimiter, setCustomDelimiter] = useState(' | ');
+  const [addIndex, setAddIndex] = useState(false);
+
+  const output = useMemo(() => {
+    if (!text) return '';
+    const safeCount = Math.min(5000, Math.max(1, Math.round(count)));
+    let sep = '\n';
+    if (delimiterMode === 'space') sep = ' ';
+    else if (delimiterMode === 'comma') sep = ', ';
+    else if (delimiterMode === 'none') sep = '';
+    else if (delimiterMode === 'custom') sep = customDelimiter;
+
+    const items: string[] = [];
+    for (let i = 1; i <= safeCount; i++) {
+      items.push(addIndex ? `${i}. ${text}` : text);
+    }
+    return items.join(sep);
+  }, [text, count, delimiterMode, customDelimiter, addIndex]);
+
+  return (
+    <div>
+      <WorkspaceToolbar
+        onLoadSample={() => {
+          setText('I will write clean, modular TypeScript code.');
+          setCount(15);
+          setDelimiterMode('newline');
+          setAddIndex(true);
+        }}
+        onClear={() => setText('')}
+        copyText={output}
+        copyLabel="Copy Repeated Text"
+      />
+
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-4">
+        <div>
+          <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+            Repeat Count (1 – 5,000)
+          </label>
+          <input
+            type="number"
+            min={1}
+            max={5000}
+            value={count}
+            onChange={(e) => setCount(Math.min(5000, Math.max(1, Number(e.target.value) || 1)))}
+            className="w-full px-3.5 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm font-mono tabular-nums"
+          />
+        </div>
+        <div>
+          <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+            Separator / Delimiter
+          </label>
+          <select
+            value={delimiterMode}
+            onChange={(e) => setDelimiterMode(e.target.value as typeof delimiterMode)}
+            className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
+          >
+            <option value="newline">New Line (\n)</option>
+            <option value="space">Single Space</option>
+            <option value="comma">Comma + Space (, )</option>
+            <option value="none">No Separator (Continuous)</option>
+            <option value="custom">Custom Separator</option>
+          </select>
+        </div>
+        {delimiterMode === 'custom' ? (
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+              Custom Separator String
+            </label>
+            <input
+              type="text"
+              value={customDelimiter}
+              onChange={(e) => setCustomDelimiter(e.target.value)}
+              className="w-full px-3.5 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm font-mono"
+            />
+          </div>
+        ) : (
+          <div className="flex items-end pb-2">
+            <label className="inline-flex items-center gap-2 text-xs cursor-pointer">
+              <input
+                type="checkbox"
+                checked={addIndex}
+                onChange={(e) => setAddIndex(e.target.checked)}
+              />
+              <span>Prefix with numbering (1., 2., 3...)</span>
+            </label>
+          </div>
+        )}
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div>
+          <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+            Word, Phrase, or Line to Repeat
+          </label>
+          <textarea
+            rows={7}
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            placeholder="Enter text or emoji to repeat..."
+            className="w-full p-3.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600"
+          />
+        </div>
+        <div>
+          <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+            Repeated Output ({output.length.toLocaleString()} chars)
+          </label>
+          <textarea
+            rows={7}
+            readOnly
+            value={output}
+            className="w-full p-3.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 text-sm font-mono focus:outline-none"
+          />
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// 13. Extract Emails from Text (/extract-emails)
+export const ExtractEmailsTool: React.FC = () => {
+  const [input, setInput] = useState('');
+  const [deduplicate, setDeduplicate] = useState(true);
+  const [lowercaseAll, setLowercaseAll] = useState(true);
+  const [separator, setSeparator] = useState<'newline' | 'comma' | 'semicolon'>('newline');
+
+  const result = useMemo(() => {
+    if (!input.trim()) return { output: '', totalMatches: 0, finalCount: 0 };
+    const matches = input.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g) || [];
+    const totalMatches = matches.length;
+
+    let list = matches.map((m) => (lowercaseAll ? m.toLowerCase() : m));
+    if (deduplicate) {
+      const seen = new Set<string>();
+      list = list.filter((email) => {
+        const key = email.toLowerCase();
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+    }
+
+    const sep = separator === 'newline' ? '\n' : separator === 'comma' ? ', ' : '; ';
+    return {
+      output: list.join(sep),
+      totalMatches,
+      finalCount: list.length,
+    };
+  }, [input, deduplicate, lowercaseAll, separator]);
+
+  return (
+    <div>
+      <WorkspaceToolbar
+        onLoadSample={() =>
+          setInput(
+            `Contact our engineering leads at dev@utilbox.dev or support@utilbox.fsite.workers.dev. For billing inquiries reach out to billing@example.org (cc: DEV@utilbox.dev and sales.team@company.co.in).`
+          )
+        }
+        onClear={() => setInput('')}
+        copyText={result.output}
+        copyLabel={`Copy ${result.finalCount} Email(s)`}
+      />
+
+      <div className="flex flex-wrap items-center gap-5 mb-4 p-3 rounded-lg bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 text-xs">
+        <label className="inline-flex items-center gap-2 cursor-pointer">
+          <input
+            type="checkbox"
+            checked={deduplicate}
+            onChange={(e) => setDeduplicate(e.target.checked)}
+          />
+          <span>Remove duplicate email addresses</span>
+        </label>
+        <label className="inline-flex items-center gap-2 cursor-pointer">
+          <input
+            type="checkbox"
+            checked={lowercaseAll}
+            onChange={(e) => setLowercaseAll(e.target.checked)}
+          />
+          <span>Normalize all to lowercase</span>
+        </label>
+        <div className="flex items-center gap-2">
+          <span>Output Separator:</span>
+          <select
+            value={separator}
+            onChange={(e) => setSeparator(e.target.value as typeof separator)}
+            className="px-2 py-1 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900"
+          >
+            <option value="newline">One per line</option>
+            <option value="comma">Comma-separated (, )</option>
+            <option value="semicolon">Semicolon-separated (; )</option>
+          </select>
+        </div>
+        <div className="ml-auto font-mono tabular-nums text-slate-600 dark:text-slate-400">
+          Found: <strong>{result.totalMatches}</strong> · Unique: <strong className="text-blue-600 dark:text-blue-400">{result.finalCount}</strong>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div>
+          <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+            Raw Text, HTML, or Log Content
+          </label>
+          <textarea
+            rows={8}
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            placeholder="Paste raw text, web page source, or email threads containing email addresses..."
+            className="w-full p-3.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600"
+          />
+        </div>
+        <div>
+          <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+            Extracted Email Addresses
+          </label>
+          <textarea
+            rows={8}
+            readOnly
+            value={result.output}
+            placeholder="Extracted emails will appear here..."
+            className="w-full p-3.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 text-sm font-mono focus:outline-none"
+          />
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// 14. Extract URLs from Text (/extract-urls)
+export const ExtractUrlsTool: React.FC = () => {
+  const [input, setInput] = useState('');
+  const [deduplicate, setDeduplicate] = useState(true);
+  const [stripTrailingPunctuation, setStripTrailingPunctuation] = useState(true);
+
+  const result = useMemo(() => {
+    if (!input.trim()) return { output: '', totalFound: 0, uniqueCount: 0 };
+    const rawMatches = input.match(/https?:\/\/[^\s"'<>]+/gi) || [];
+    let cleaned = rawMatches.map((u) =>
+      stripTrailingPunctuation ? u.replace(/[.,;!?)]+$/, '') : u
+    );
+
+    const totalFound = cleaned.length;
+    if (deduplicate) {
+      cleaned = Array.from(new Set(cleaned));
+    }
+
+    return {
+      output: cleaned.join('\n'),
+      totalFound,
+      uniqueCount: cleaned.length,
+    };
+  }, [input, deduplicate, stripTrailingPunctuation]);
+
+  return (
+    <div>
+      <WorkspaceToolbar
+        onLoadSample={() =>
+          setInput(
+            `Explore our top utilities at https://utilbox.fsite.workers.dev/gst-calculator and https://utilbox.fsite.workers.dev/merge-pdf. Full sitemap is published at https://utilbox.fsite.workers.dev/sitemap.xml (duplicate link: https://utilbox.fsite.workers.dev/gst-calculator).`
+          )
+        }
+        onClear={() => setInput('')}
+        copyText={result.output}
+        copyLabel={`Copy ${result.uniqueCount} URL(s)`}
+      />
+
+      <div className="flex flex-wrap items-center gap-5 mb-4 p-3 rounded-lg bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 text-xs">
+        <label className="inline-flex items-center gap-2 cursor-pointer">
+          <input
+            type="checkbox"
+            checked={deduplicate}
+            onChange={(e) => setDeduplicate(e.target.checked)}
+          />
+          <span>Remove duplicate URLs</span>
+        </label>
+        <label className="inline-flex items-center gap-2 cursor-pointer">
+          <input
+            type="checkbox"
+            checked={stripTrailingPunctuation}
+            onChange={(e) => setStripTrailingPunctuation(e.target.checked)}
+          />
+          <span>Strip trailing sentence punctuation (periods, commas, closing parentheses)</span>
+        </label>
+        <div className="ml-auto font-mono tabular-nums text-slate-600 dark:text-slate-400">
+          Total Matches: <strong>{result.totalFound}</strong> · Extracted: <strong className="text-blue-600 dark:text-blue-400">{result.uniqueCount}</strong>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div>
+          <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+            Source Text, Markdown, or HTML
+          </label>
+          <textarea
+            rows={8}
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            placeholder="Paste text, chat logs, or HTML source containing http:// or https:// links..."
+            className="w-full p-3.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600"
+          />
+        </div>
+        <div>
+          <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+            Extracted HTTP/HTTPS Links (One per line)
+          </label>
+          <textarea
+            rows={8}
+            readOnly
+            value={result.output}
+            placeholder="https:// links will appear here..."
+            className="w-full p-3.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 text-blue-700 dark:text-blue-400 text-sm font-mono focus:outline-none"
+          />
+        </div>
+      </div>
+    </div>
+  );
+};
+
