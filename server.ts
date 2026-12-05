@@ -22,6 +22,14 @@ async function startServer() {
   app.get(['/sitemap.xml', '/sitemap.xml/', '/sitemap_index.xml'], async (_req, res) => {
     res.setHeader('Content-Type', 'application/xml; charset=UTF-8');
     res.setHeader('Cache-Control', 'public, max-age=3600');
+    const distSitemap = path.join(distDir, 'sitemap.xml');
+    const pubSitemap = path.join(publicDir, 'sitemap.xml');
+    if (fs.existsSync(distSitemap)) {
+      return res.status(200).send(fs.readFileSync(distSitemap, 'utf-8'));
+    }
+    if (fs.existsSync(pubSitemap)) {
+      return res.status(200).send(fs.readFileSync(pubSitemap, 'utf-8'));
+    }
     const { generateSitemapXml } = await import('./src/data/toolsRegistry.ts');
     res.status(200).send(generateSitemapXml().trim() + '\n');
   });

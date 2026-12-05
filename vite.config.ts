@@ -26,12 +26,35 @@ const HEADERS_CONTENT = `/sitemap.xml
   Cache-Control: public, max-age=86400
 `;
 
+function loadRouteLastmodMap(): Record<string, string> {
+  const manifestPath = path.resolve(__dirname, 'scripts/sitemap-manifest.json');
+  if (!fs.existsSync(manifestPath)) return {};
+  try {
+    const parsed = JSON.parse(fs.readFileSync(manifestPath, 'utf-8')) as Record<
+      string,
+      { lastmod?: string }
+    >;
+    const dates: Record<string, string> = {};
+    for (const [route, entry] of Object.entries(parsed)) {
+      if (entry?.lastmod) dates[route] = entry.lastmod;
+    }
+    return dates;
+  } catch {
+    return {};
+  }
+}
+
 function writeCrawlerFiles(targetDir: string): void {
   if (!fs.existsSync(targetDir)) {
     fs.mkdirSync(targetDir, {recursive: true});
   }
+  const routeLastmod = loadRouteLastmodMap();
   fs.writeFileSync(path.join(targetDir, 'robots.txt'), generateRobotsTxt(), 'utf-8');
-  fs.writeFileSync(path.join(targetDir, 'sitemap.xml'), generateSitemapXml().trim() + '\n', 'utf-8');
+  fs.writeFileSync(
+    path.join(targetDir, 'sitemap.xml'),
+    generateSitemapXml(routeLastmod).trim() + '\n',
+    'utf-8'
+  );
   fs.writeFileSync(path.join(targetDir, '_headers'), HEADERS_CONTENT, 'utf-8');
 }
 

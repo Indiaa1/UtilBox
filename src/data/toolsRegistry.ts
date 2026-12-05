@@ -2723,8 +2723,7 @@ function escapeXml(unsafe: string): string {
     .replace(/'/g, '&apos;');
 }
 
-export function generateSitemapXml(): string {
-  const lastmod = '2025-03-01';
+export function generateSitemapXml(routeLastmod?: Record<string, string>): string {
   const routes = getAllValidRoutes();
   const categoryRoutes = new Set(CATEGORIES.map((c) => `/${c.slug}`));
   const legalRoutes = new Set(['/about', '/privacy-policy', '/terms-of-use', '/contact']);
@@ -2738,6 +2737,8 @@ export function generateSitemapXml(): string {
     seenLocs.add(rawLoc);
 
     const loc = escapeXml(rawLoc);
+    const verifiedLastmod = routeLastmod?.[cleanRoute];
+    const hasValidDate = Boolean(verifiedLastmod && /^\d{4}-\d{2}-\d{2}$/.test(verifiedLastmod));
     const priority =
       cleanRoute === '/'
         ? '1.0'
@@ -2747,9 +2748,12 @@ export function generateSitemapXml(): string {
         ? '0.5'
         : '0.8';
 
-    urlEntries.push(
-      `  <url>\n    <loc>${loc}</loc>\n    <lastmod>${lastmod}</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>${priority}</priority>\n  </url>`
-    );
+    const lines = [`  <url>`, `    <loc>${loc}</loc>`];
+    if (hasValidDate) {
+      lines.push(`    <lastmod>${verifiedLastmod}</lastmod>`);
+    }
+    lines.push(`    <changefreq>weekly</changefreq>`, `    <priority>${priority}</priority>`, `  </url>`);
+    urlEntries.push(lines.join('\n'));
   }
 
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urlEntries.join('\n')}\n</urlset>\n`;
